@@ -148,8 +148,8 @@ async function runTx(label, method, args, onDone) {
     if (rc.status === 1) {
       set("confirmed", `${label}: done`, `Confirmed in block ${rc.blockNumber}. ${txLink(tx.hash)}`);
       try { onDone?.(rc); } catch (err) { console.error(err); }
-      refreshStatus();
-      poll();
+      void refreshStatus();
+      void poll();
       return rc;
     }
     set("failed", `${label}: failed`, txLink(tx.hash));
@@ -318,7 +318,7 @@ async function ingest(l) {
   if (["IssuerAdded", "IssuerSuspended", "Paused", "Unpaused"].includes(n)) {
     try { ev.actor = (await readProvider.getTransaction(l.transactionHash))?.from || null; } catch {}
   }
-  if (n === "Paused" || n === "Unpaused") refreshStatus();
+  if (n === "Paused" || n === "Unpaused") void refreshStatus();
   events.push(ev);
 }
 
@@ -403,7 +403,7 @@ function renderDashboard() {
       [true, "View registry, roster and audit log", "Public"],
     ];
     access = `<dl class="kv"><dt>Wallet</dt><dd>${addrLink(account)}</dd><dt>Acting as</dt><dd>${esc(role.admin ? "Registrar (admin)" : role.issuer ? role.name || "Issuer" : "No staff role")}</dd></dl>
-      <ul class="small" style="padding-left:18px;margin:10px 0 0">${items.map(([ok, t, h]) => `<li>${ok ? "✅" : "🔒"} ${t} <span class="hint">· ${h}</span></li>`).join("")}</ul>`;
+      <ul class="small access-list">${items.map(([ok, t, h]) => `<li>${ok ? "✅" : "🔒"} ${t} <span class="hint">· ${h}</span></li>`).join("")}</ul>`;
     if (role.issuer && !role.name) access += `<div class="callout amber">Your issuer wallet has no display name. Ask the registrar to re-accredit it with a name.</div>`;
   }
   $("accessCard").innerHTML = access;
@@ -449,14 +449,14 @@ function renderRegistry() {
         <td>${addrLink(c.student)}</td><td>${issuerLabel(c.issuer)}<div>${addrLink(c.issuer)}</div></td>
         <td>${fmtDay(blockTime.get(c.block))}</td><td>${c.expiresAt ? fmtDay(c.expiresAt) : "Never"}</td>
         <td class="mono" title="${c.hash}">${c.hash.slice(0, 10)}…${c.hash.slice(-6)}</td>
-        <td style="white-space:nowrap"><a href="${esc(verifyLink(c.hash))}" target="_blank" rel="noopener" class="btn small">Verify ↗</a>
+        <td class="nowrap"><a href="${esc(verifyLink(c.hash))}" target="_blank" rel="noopener" class="btn small">Verify ↗</a>
           ${canRevoke ? `<button class="btn small" data-revoke="${c.id}">Revoke…</button>` : ""}</td></tr>`;
     }).join("")}</table>
     <div class="pager"><span>${rows.length} credential${rows.length === 1 ? "" : "s"}</span>
       ${pages > 1 ? `<span><button class="btn small" id="regPrev" ${regPage === 0 ? "disabled" : ""}>‹ Prev</button> Page ${regPage + 1} of ${pages} <button class="btn small" id="regNext" ${regPage >= pages - 1 ? "disabled" : ""}>Next ›</button></span>` : ""}</div>`;
   $("regPrev")?.addEventListener("click", () => { regPage--; renderRegistry(); });
   $("regNext")?.addEventListener("click", () => { regPage++; renderRegistry(); });
-  $("regTable").querySelectorAll("[data-revoke]").forEach((b) => (b.onclick = () => { go("revoke"); $("revLookup").value = b.dataset.revoke; lookupRevoke(); }));
+  $("regTable").querySelectorAll("[data-revoke]").forEach((b) => (b.onclick = () => { go("revoke"); $("revLookup").value = b.dataset.revoke; void lookupRevoke(); }));
 }
 
 // ----- Activity -----
@@ -473,7 +473,7 @@ function renderActivity() {
   if (!synced) return;
   const rows = filteredEvents().slice(0, 200);
   $("actTable").innerHTML = rows.length ? `<table><tr><th>When</th><th>Event</th><th>By</th><th>Block</th><th>Transaction</th></tr>
-    ${rows.map((e) => { const d = describe(e); const t = blockTime.get(e.block); return `<tr><td style="white-space:nowrap">${t ? fmtDate(t) : "…"}</td>
+    ${rows.map((e) => { const d = describe(e); const t = blockTime.get(e.block); return `<tr><td class="nowrap">${t ? fmtDate(t) : "…"}</td>
       <td>${d.ico} ${d.html}</td><td>${e.actor ? (issuers.get(e.actor)?.name ? `${esc(issuers.get(e.actor).name)}<div>${addrLink(e.actor)}</div>` : addrLink(e.actor)) : "–"}</td>
       <td>${e.block}</td><td>${txLink(e.tx)}</td></tr>`; }).join("")}</table>
     <div class="pager"><span>${filteredEvents().length} event(s)${filteredEvents().length > 200 ? ", newest 200 shown (export CSV for all)" : ""}</span></div>`
@@ -594,15 +594,15 @@ function setupIssue() {
     dz.classList.add("done");
     dz.querySelector("strong").textContent = `✓ ${f.name}`;
     mark($("issHash"), true);
-    checkIssueHash();
+    void checkIssueHash();
   };
   dz.onclick = () => fileIn.click();
   $("issBrowse").onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileIn.click(); };
   fileIn.onchange = () => take(fileIn.files[0]);
   dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("over"); };
   dz.ondragleave = () => dz.classList.remove("over");
-  dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); take(e.dataTransfer.files[0]); };
-  $("issHash").oninput = () => { issState.fileName = ""; checkIssueHash(); };
+  dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); void take(e.dataTransfer.files[0]); };
+  $("issHash").oninput = () => { issState.fileName = ""; void checkIssueHash(); };
   $("issStudent").oninput = checkIssueStudent;
   ["issRef", "issExpiry", "issUri"].forEach((id) => ($(id).oninput = renderIssuePreview));
 
@@ -622,11 +622,11 @@ function setupIssue() {
     for (const log of rc.logs) { try { const p = iface.parseLog(log); if (p?.name === "CredentialIssued") tokenId = p.args.tokenId.toString(); } catch {} }
     const link = verifyLink(hash);
     $("issResult").innerHTML = `<div class="callout green"><strong>✓ Credential #${tokenId} issued${ref ? ` (${esc(ref)})` : ""}.</strong>
-      <div style="margin-top:6px">Send the student their PDF and this verification link:</div>
+      <div class="gap-top">Send the student their PDF and this verification link:</div>
       <div class="row-actions"><input readonly value="${esc(link)}" id="issLink" /><button class="btn small" id="issCopy">Copy</button></div>
       <a href="${esc(link)}" target="_blank" rel="noopener">Open verification ↗</a> · ${txLink(rc.hash, "Transaction ↗")}${LOCAL ? "" : ` ·
       <a href="${EXPLORER}/nft/${CONTRACT_ADDRESS}/${tokenId}" target="_blank" rel="noopener">Token ↗</a>`}</div>`;
-    $("issCopy").onclick = () => { navigator.clipboard?.writeText(link); toast("info", "Link copied", ""); };
+    $("issCopy").onclick = () => { void navigator.clipboard?.writeText(link); toast("info", "Link copied", ""); };
     $("issStudent").value = $("issHash").value = $("issUri").value = $("issRef").value = ""; fileIn.value = "";
     $("issConfirm").checked = false; $("issCheck").textContent = $("issHashCheck").textContent = "";
     issState.fileName = ""; dz.classList.remove("done"); dz.querySelector("strong").textContent = "Drop the final PDF here";
@@ -769,7 +769,7 @@ async function lookupRevoke(hashOverride) {
     else { can = true; why = "You issued this credential and your wallet is still accredited."; }
     revTarget = can ? id : null;
     out.innerHTML = `<div class="cert-card ${s.toLowerCase()}">
-      <div class="card-head"><h3 style="margin:0">Credential #${id}</h3>${statusBadge(s)}</div>
+      <div class="card-head"><h3 class="flush">Credential #${id}</h3>${statusBadge(s)}</div>
       <dl class="kv">
         <dt>Issued by</dt><dd><strong>${esc(name || "(unnamed issuer)")}</strong> ${addrLink(cred.issuer)} ${issuerActive ? "" : `<span class="badge red">suspended</span>`}</dd>
         <dt>Student</dt><dd>${addrLink(holder)}</dd>
@@ -794,9 +794,9 @@ function updateRevokeBtn() {
 
 function setupRevoke() {
   $("revFind").onclick = () => lookupRevoke();
-  $("revLookup").onkeydown = (e) => { if (e.key === "Enter") lookupRevoke(); };
+  $("revLookup").onkeydown = (e) => { if (e.key === "Enter") void lookupRevoke(); };
   $("revPdfBtn").onclick = () => $("revPdf").click();
-  $("revPdf").onchange = async () => { const f = $("revPdf").files[0]; if (f) { const h = await hashFile(f); $("revLookup").value = h; lookupRevoke(h); } };
+  $("revPdf").onchange = async () => { const f = $("revPdf").files[0]; if (f) { const h = await hashFile(f); $("revLookup").value = h; void lookupRevoke(h); } };
   $("revConfirm").oninput = updateRevokeBtn;
   document.querySelectorAll('input[name="reason"]').forEach((r) => (r.onchange = updateRevokeBtn));
   $("revokeBtn").onclick = guarded("Revoke", async () => {
@@ -883,7 +883,7 @@ async function main() {
 
   try { await initReadProvider(); }
   catch (e) { toast("failed", "Offline", esc(e.message)); return; }
-  refreshStatus();
+  void refreshStatus();
   await poll();
   setInterval(poll, 12000);
 
@@ -894,4 +894,4 @@ async function main() {
   }
 }
 
-main();
+void main();

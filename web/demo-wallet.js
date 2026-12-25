@@ -36,18 +36,21 @@ export function createDemoWallet(rpcUrl, chainIdHex) {
       if (method === "wallet_switchEthereumChain") return null;
       return rpc(method, params);
     },
-    on(event, fn) { (listeners[event] ||= []).push(fn); },
+    on(event, fn) { listeners[event] = [...(listeners[event] || []), fn]; },
     removeListener(event, fn) { listeners[event] = (listeners[event] || []).filter((f) => f !== fn); },
   };
 
   // Bar at the top of the page: says this is practice, and picks who you are.
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = new URL("demo-wallet.css", import.meta.url).href;
+  document.head.append(css);
   const bar = document.createElement("div");
   bar.className = "demo-bar";
-  bar.style.cssText = "position:sticky;top:0;z-index:1000;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;padding:8px 16px;background:#5f3dc4;color:#fff;font:14px/1.4 system-ui,sans-serif";
   bar.innerHTML = `<strong>Local test chain</strong><span>Nothing here is real or public.</span>
-    <label style="display:inline-flex;gap:6px;align-items:center;margin:0;color:#fff">You are
-      <select id="demoRole" style="width:auto;margin:0;padding:3px 6px;border-radius:6px;border:0;color:#1d2433;background:#fff">${ROLES.map((r, i) => `<option value="${i}">${r}</option>`).join("")}</select></label>
-    <a href="?chain=sepolia" style="color:#fff">Go to the real contract on Sepolia</a>`;
+    <label>You are
+      <select id="demoRole">${ROLES.map((r, i) => `<option value="${i}">${r}</option>`).join("")}</select></label>
+    <a href="?chain=sepolia">Go to the real contract on Sepolia</a>`;
   document.body.prepend(bar);
   const select = bar.querySelector("select");
   select.value = String(index);

@@ -87,7 +87,7 @@ describe("CredChain - happy paths", function () {
   it("H10 batchIssue issues many credentials", async function () {
     const f = await loadFixture(deployFixture);
     const students = [f.student.address, f.student2.address, f.student.address];
-    const hashes = ["b-1", "b-2", "b-3"].map(f.h);
+    const hashes = ["b-1", "b-2", "b-3"].map((s) => f.h(s));
     const tx = f.c.connect(f.issuer).batchIssue(students, hashes, 0);
     await expect(tx).to.emit(f.c, "CredentialIssued").withArgs(1n, f.student.address, f.issuer.address, hashes[0]);
     await expect(tx).to.emit(f.c, "CredentialIssued").withArgs(2n, f.student2.address, f.issuer.address, hashes[1]);

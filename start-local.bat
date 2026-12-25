@@ -10,7 +10,7 @@ if errorlevel 1 (
 )
 if not exist node_modules\hardhat (
   echo First run: downloading the developer tools. This can take a few minutes...
-  call npm ci
+  call npm ci --ignore-scripts
   if errorlevel 1 (
     pause
     exit /b 1

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://ethereum-sepolia-rpc.publicnode.com https://sepolia.drpc.org https://rpc.sepolia.org https://eth-sepolia.blockscout.com https://sourcify.dev http://127.0.0.1:8545; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://ethereum-sepolia-rpc.publicnode.com https://sepolia.drpc.org https://rpc.sepolia.org https://eth-sepolia.blockscout.com https://sourcify.dev http://127.0.0.1:8545; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CredChain Staff Portal</title>
   <link rel="stylesheet" href="style.css" />
@@ -119,11 +119,11 @@
             <button class="btn" id="regCsv">⤓ Export CSV</button>
           </div>
           <div class="filters">
-            <input id="regSearch" placeholder="Search token #, student address, issuer, or document hash" />
-            <select id="regStatus">
+            <input id="regSearch" aria-label="Search credentials" placeholder="Search token #, student address, issuer, or document hash" />
+            <select id="regStatus" aria-label="Status">
               <option value="">All statuses</option><option>Valid</option><option>Revoked</option><option>Expired</option>
             </select>
-            <select id="regIssuer"><option value="">All issuers</option></select>
+            <select id="regIssuer" aria-label="Issuer"><option value="">All issuers</option></select>
             <label class="check"><input type="checkbox" id="regMine" /> Issued by me</label>
           </div>
           <div id="regTable" class="table-wrap"><p class="hint">Loading…</p></div>
@@ -138,7 +138,7 @@
             <button class="btn" id="actCsv">⤓ Export CSV</button>
           </div>
           <div class="filters">
-            <select id="actType">
+            <select id="actType" aria-label="Event type">
               <option value="">All events</option>
               <option value="CredentialIssued">Credentials issued</option>
               <option value="CredentialRevoked">Credentials revoked</option>
@@ -165,28 +165,28 @@
               <div><strong>Drop the final PDF here</strong> or <a href="#" id="issBrowse">browse</a></div>
               <div class="hint">The file never leaves this computer. Only its fingerprint (keccak-256 hash) goes on-chain.</div>
             </div>
-            <input type="file" id="issFile" accept="application/pdf,.pdf" class="hidden" />
-            <label>Document hash</label>
+            <input type="file" id="issFile" aria-label="Certificate PDF" accept="application/pdf,.pdf" class="hidden" />
+            <label for="issHash">Document hash</label>
             <input id="issHash" class="mono" placeholder="0x… (filled automatically from the PDF)" />
             <div id="issHashCheck" class="field-note"></div>
             <div class="callout amber">Hash the <strong>exact file you will send the student</strong>. Re-saving, re-signing or even re-exporting the PDF changes the hash, and the student's copy will then show "Not found".</div>
 
             <h3>2. The student</h3>
-            <label>Student wallet address</label>
+            <label for="issStudent">Student wallet address</label>
             <input id="issStudent" class="mono" placeholder="0x…" autocomplete="off" />
             <div id="issCheck" class="field-note"></div>
-            <label>Reference (optional, for your records only, not stored)</label>
+            <label for="issRef">Reference (optional, for your records only, not stored)</label>
             <input id="issRef" placeholder="e.g. Student ID 2021-0042, BSc Computer Engineering" />
 
             <h3>3. Options</h3>
             <div class="row2">
               <div>
-                <label>Expiry date (optional)</label>
+                <label for="issExpiry">Expiry date (optional)</label>
                 <input type="date" id="issExpiry" />
                 <div class="hint">Leave empty for degrees. Use for time-limited certificates (e.g. first aid).</div>
               </div>
               <div>
-                <label>Metadata URI (optional)</label>
+                <label for="issUri">Metadata URI (optional)</label>
                 <input id="issUri" placeholder="ipfs://…" />
                 <div class="hint">Public. Never put personal data here.</div>
               </div>
@@ -217,14 +217,14 @@
                 <li>Select the CSV and all the matching PDFs. The portal hashes each PDF and matches it by file name.</li>
               </ol>
               <div class="row2">
-                <div><label>Roster CSV</label><input type="file" id="batchCsv" accept=".csv,text/csv" /></div>
-                <div><label>Certificate PDFs</label><input type="file" id="batchPdfs" accept="application/pdf,.pdf" multiple /></div>
+                <div><label for="batchCsv">Roster CSV</label><input type="file" id="batchCsv" accept=".csv,text/csv" /></div>
+                <div><label for="batchPdfs">Certificate PDFs</label><input type="file" id="batchPdfs" accept="application/pdf,.pdf" multiple /></div>
               </div>
             </div>
             <div>
               <h3>Option B: paste lines</h3>
               <p class="small">One per line: <code>studentAddress, documentHash</code>. Text after <code>#</code> is a note.</p>
-              <textarea id="batchText" rows="6" class="mono" placeholder="0xStudent…, 0xHash…  # Jane Doe"></textarea>
+              <textarea id="batchText" aria-label="Batch rows" rows="6" class="mono" placeholder="0xStudent…, 0xHash…  # Jane Doe"></textarea>
             </div>
           </div>
           <div class="row-actions">
@@ -234,7 +234,7 @@
           <div id="batchTable" class="table-wrap"></div>
           <div class="divider"></div>
           <div class="row2">
-            <div><label>Shared expiry date (optional)</label><input type="date" id="batchExpiry" /></div>
+            <div><label for="batchExpiry">Shared expiry date (optional)</label><input type="date" id="batchExpiry" /></div>
             <div class="end">
               <label class="check confirm"><input type="checkbox" id="batchConfirm" /> I double-checked every student address against the registrar's records.</label>
               <button class="btn primary" id="batchBtn" disabled>Sign &amp; issue batch</button>
@@ -250,12 +250,12 @@
           <div class="card">
             <h2>Revoke a credential</h2>
             <p class="hint">Revocation is permanent and public. The token stays on-chain flagged as revoked, so the history remains auditable. Anyone verifying the PDF will see "Revoked".</p>
-            <label>Find by token ID, or paste the document hash, or drop the PDF</label>
+            <label for="revLookup">Find by token ID, or paste the document hash, or drop the PDF</label>
             <div class="row-actions">
               <input id="revLookup" placeholder="e.g. 12  or  0x…" />
               <button class="btn" id="revFind">Look up</button>
               <button class="btn" id="revPdfBtn">Use PDF…</button>
-              <input type="file" id="revPdf" accept="application/pdf,.pdf" class="hidden" />
+              <input type="file" id="revPdf" aria-label="Certificate PDF" accept="application/pdf,.pdf" class="hidden" />
             </div>
             <div id="revDetails"></div>
           </div>
@@ -266,7 +266,7 @@
               <label class="reason"><input type="radio" name="reason" value="2" /> <div><strong>2 · Fraud</strong><div class="hint">Academic misconduct, or the issuing wallet was compromised.</div></div></label>
               <label class="reason"><input type="radio" name="reason" value="3" /> <div><strong>3 · Withdrawn</strong><div class="hint">Degree rescinded or withdrawn by a formal university decision.</div></div></label>
             </div>
-            <label>Type the token ID again to confirm</label>
+            <label for="revConfirm">Type the token ID again to confirm</label>
             <input id="revConfirm" placeholder="Token ID" />
             <button class="btn danger block" id="revokeBtn" disabled>Revoke credential</button>
             <p class="hint center">Only the issuer who created it (while still accredited) or the admin can revoke.</p>
@@ -289,16 +289,16 @@
           <div class="card">
             <h3>Accredit an issuer</h3>
             <p class="hint">Gives a wallet the right to issue. Get the address directly from the faculty, in person or on a signed letter.</p>
-            <label>Issuer wallet address</label>
+            <label for="addIssuerAddr">Issuer wallet address</label>
             <input id="addIssuerAddr" class="mono" placeholder="0x…" />
-            <label>Display name (shown on every verification)</label>
+            <label for="addIssuerName">Display name (shown on every verification)</label>
             <input id="addIssuerName" placeholder="e.g. Faculty of Engineering, University X" />
             <button class="btn primary block" id="addIssuerBtn">Accredit issuer</button>
           </div>
           <div class="card">
             <h3>Suspend an issuer</h3>
             <p class="hint">Stops new issuing and revoking by that wallet immediately. Credentials it already issued stay valid unless you revoke them.</p>
-            <label>Issuer wallet address</label>
+            <label for="suspendAddr">Issuer wallet address</label>
             <input id="suspendAddr" class="mono" placeholder="0x…" />
             <button class="btn danger block" id="suspendBtn">Suspend issuer</button>
           </div>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://ethereum-sepolia-rpc.publicnode.com https://sepolia.drpc.org https://rpc.sepolia.org https://eth-sepolia.blockscout.com https://sourcify.dev http://127.0.0.1:8545; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://ethereum-sepolia-rpc.publicnode.com https://sepolia.drpc.org https://rpc.sepolia.org https://eth-sepolia.blockscout.com https://sourcify.dev http://127.0.0.1:8545; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CredChain: check an academic credential</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 fill=%22none%22 stroke=%22%232E1A47%22 stroke-width=%222%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214.5%22/%3E%3Cellipse cx=%2216%22 cy=%2216%22 rx=%2212%22 ry=%225%22/%3E%3Cellipse cx=%2216%22 cy=%2216%22 rx=%2212%22 ry=%225%22 transform=%22rotate(60 16 16)%22/%3E%3Cellipse cx=%2216%22 cy=%2216%22 rx=%2212%22 ry=%225%22 transform=%22rotate(120 16 16)%22/%3E%3C/svg%3E" />
@@ -43,7 +43,7 @@
     <section id="tab-verify" class="tab">
       <div class="certificate">
         <div id="dropzone" class="dropzone">
-          <input type="file" id="verifyFile" accept="application/pdf,.pdf" hidden />
+          <input type="file" id="verifyFile" aria-label="Certificate PDF" accept="application/pdf,.pdf" hidden />
           <canvas id="verifySeal" class="seal" aria-hidden="true"></canvas>
           <p class="droplabel"><strong>Drop a certificate PDF here</strong> or <button type="button" id="verifyBrowse" class="linkbtn">browse</button></p>
           <div id="sealHash" class="hashgrid" aria-label="Document hash"></div>
@@ -73,7 +73,7 @@
       <h2>My credentials</h2>
       <p class="hint">Credentials held by the connected wallet. They are soulbound: they cannot be transferred.</p>
       <div class="row">
-        <input id="studentAddr" placeholder="Wallet address (defaults to your connected wallet)" />
+        <input id="studentAddr" aria-label="Wallet address" placeholder="Wallet address (defaults to your connected wallet)" />
         <button id="studentLoad" class="btn primary">Load</button>
       </div>
       <div id="studentList" class="cards"></div>
@@ -120,7 +120,7 @@
         <p class="hint recordsOnly">One document hash per line. Pick the PDFs below and their hashes are filled in for you.</p>
         <p class="hint studentOnly">One line per credential: <code>studentAddress, documentHash</code>. Use the helper below to hash several PDFs at once.</p>
         <label>Hash PDFs <input type="file" id="batchFiles" accept="application/pdf,.pdf" multiple /></label>
-        <textarea id="batchText" rows="6" placeholder="0xStudent1, 0xHash1&#10;0xStudent2, 0xHash2"></textarea>
+        <textarea id="batchText" aria-label="Batch lines" rows="6" placeholder="0xStudent1, 0xHash1&#10;0xStudent2, 0xHash2"></textarea>
         <label>Shared expiry date (optional) <input type="date" id="batchExpiry" /></label>
         <p class="notice small">Hash the exact final PDFs you will send. Any later change gives a different hash.</p>
         <label class="check studentOnly"><input type="checkbox" id="batchConfirm" /> I double-checked every student wallet address. They cannot be changed after issuing.</label>

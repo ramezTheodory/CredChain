@@ -230,3 +230,9 @@ details p { margin: 8px 0 0; }
   .sticky { position: static; }
   .id-text { display: none; }
 }
+
+/* small helpers */
+.access-list { padding-left: 18px; margin: 10px 0 0; }
+.gap-top { margin-top: 6px; }
+h3.flush { margin: 0; }
+.nowrap { white-space: nowrap; }

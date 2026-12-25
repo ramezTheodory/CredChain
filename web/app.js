@@ -176,8 +176,8 @@ async function runTx(label, method, args, onDone) {
     if (rc.status === 1) {
       set("confirmed", `${label}: confirmed`, `Block ${rc.blockNumber}, gas used ${rc.gasUsed}. ${txLink(tx.hash)}`);
       onDone?.(rc);
-      refreshStatus();
-      pollEvents();
+      void refreshStatus();
+      void pollEvents();
     } else {
       set("failed", `${label}: failed`, txLink(tx.hash));
     }
@@ -247,9 +247,9 @@ async function syncWallet() {
   $("netBadge").textContent = chainOk ? NETWORK_NAME : `Wrong network (${chainId})`;
   $("switchBtn").classList.toggle("hidden", chainOk);
   updateWriteButtons();
-  if (!$("studentAddr").value) loadStudent();
+  if (!$("studentAddr").value) void loadStudent();
   $("recordsAddr").placeholder = `Leave empty to use your connected wallet (${short(account)})`;
-  refreshBalance();
+  void refreshBalance();
   await refreshRoles();
 }
 
@@ -310,7 +310,7 @@ async function refreshStatus() {
     $("sysStatus").textContent = paused ? "System paused" : "System active";
   } catch {}
   refreshRoles().catch(() => {});
-  refreshBalance();
+  void refreshBalance();
 }
 
 // ---------------------------------------------------------------------------
@@ -356,7 +356,7 @@ let verifyRun = 0;       // only the newest check may write its answer
 let readReady = null;    // resolves once a read RPC answered
 
 // The hash in groups of four, so two people can compare it by eye. Copying it still gives one clean string.
-const hashGrid = (hash) => hash.slice(2).match(/.{4}/g).map((g, i) => `<span style="--i:${i}">${g}</span>`).join("");
+const hashGrid = (hash) => hash.slice(2).match(/.{4}/g).map((g) => `<span>${g}</span>`).join("");
 
 function showVerifyIntro() {
   verifyRun++;
@@ -372,6 +372,7 @@ async function verifyHash(hash) {
   const out = $("verifyResult");
   $("tab-verify").classList.add("checked");
   $("sealHash").innerHTML = hashGrid(hash);
+  [...$("sealHash").children].forEach((el, i) => el.style.setProperty("--i", i)); // they appear one after another
   out.innerHTML = `<div class="result checking"><div class="big">Checking on-chain…</div></div>`;
   const drawn = verifySeal.draw(hash); // ink only: the seal takes no verdict colour before the contract answers
   let status = null, html;
@@ -429,21 +430,21 @@ function setupVerify() {
     const h = await hashFile(file);
     $("verifyHash").value = h;
     mark($("verifyHash"), true);
-    verifyHash(h);
+    void verifyHash(h);
   };
   dz.onclick = () => fileIn.click();
   $("verifyBrowse").onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileIn.click(); };
-  fileIn.onchange = () => { handle(fileIn.files[0]); fileIn.value = ""; };
+  fileIn.onchange = () => { void handle(fileIn.files[0]); fileIn.value = ""; };
   dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("over"); verifySeal.hover(true); };
   dz.ondragleave = (e) => { if (dz.contains(e.relatedTarget)) return; dz.classList.remove("over"); verifySeal.hover(false); };
-  dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); verifySeal.hover(false); handle(e.dataTransfer.files[0]); };
+  dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); verifySeal.hover(false); void handle(e.dataTransfer.files[0]); };
   $("verifyBtn").onclick = () => {
-    try { verifyHash(checkHash($("verifyHash"))); }
+    try { void verifyHash(checkHash($("verifyHash"))); }
     catch (e) { $("verifyResult").innerHTML = `<p class="notice">${esc(e.message)}</p>`; }
   };
   // Shareable link: index.html?hash=0x…
   const q = new URLSearchParams(location.search).get("hash");
-  if (q && HASH_RE.test(q)) { $("verifyHash").value = q; verifyHash(q.toLowerCase()); }
+  if (q && HASH_RE.test(q)) { $("verifyHash").value = q; void verifyHash(q.toLowerCase()); }
 }
 
 // ---------------------------------------------------------------------------
@@ -714,7 +715,7 @@ async function pollEvents(initial = false) {
     for (const ev of found) {
       const n = ev.fragment.name;
       if (n === "IssuerAdded" || n === "IssuerSuspended") { issuers.add(ev.args.issuer); issuersChanged = true; }
-      if (n === "Paused" || n === "Unpaused") refreshStatus();
+      if (n === "Paused" || n === "Unpaused") void refreshStatus();
       if (account && n === "CredentialIssued" && ev.args.student === account) mine = true;
       if (n === "CredentialIssued") docHashes.set(ev.args.tokenId, ev.args.docHash);
       const sealed = n.startsWith("Credential") && docHashes.get(ev.args.tokenId);
@@ -732,8 +733,8 @@ async function pollEvents(initial = false) {
       }
       if (!initial) toast("info", "New on-chain event", describe(ev));
     }
-    if (issuersChanged) renderIssuers();
-    if (mine && !initial) { toast("confirmed", "You received a new credential!", ""); loadStudent(); }
+    if (issuersChanged) void renderIssuers();
+    if (mine && !initial) { toast("confirmed", "You received a new credential!", ""); void loadStudent(); }
   } catch (e) {
     console.warn("Event poll failed:", e.shortMessage || e.message);
   } finally {
@@ -753,13 +754,13 @@ function moveTabLine() {
 
 function setupTabs() {
   new ResizeObserver(moveTabLine).observe($("tabs"));
-  document.fonts?.ready.then(moveTabLine);
+  void document.fonts?.ready.then(moveTabLine);
   document.querySelectorAll("#tabs button").forEach((b) => {
     b.onclick = () => {
       document.querySelectorAll("#tabs button").forEach((x) => { x.classList.toggle("active", x === b); x === b ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); });
       moveTabLine();
       document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("hidden", t.id !== `tab-${b.dataset.tab}`));
-      if (b.dataset.tab === "student") loadStudent();
+      if (b.dataset.tab === "student") void loadStudent();
       if (b.dataset.tab === "activity") repaintFeed();
     };
   });
@@ -796,9 +797,9 @@ async function main() {
     toast("failed", "Offline", esc(e.message));
     return;
   }
-  checkContract();
-  refreshStatus();
-  pollEvents(true);
+  void checkContract();
+  void refreshStatus();
+  void pollEvents(true);
   setInterval(pollEvents, 12000);
 
   if (wallet()) {
@@ -808,4 +809,4 @@ async function main() {
   }
 }
 
-main();
+void main();

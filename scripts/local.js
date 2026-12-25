@@ -48,17 +48,27 @@ async function deployAndSeed() {
   await (await c.connect(issuer).issue(student.address, hash, 0, "")).wait();
 }
 
+// Every address the site has, listed once at start-up. A request is only ever looked up here,
+// so it can never reach a file outside the web folder.
+function listPages() {
+  const pages = new Map();
+  for (const entry of fs.readdirSync(WEB, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    const address = "/" + path.relative(WEB, file).split(path.sep).join("/");
+    pages.set(address, file);
+    if (entry.name === "index.html") pages.set(address.slice(0, -"index.html".length), file);
+  }
+  return pages;
+}
+
 function serve() {
+  const pages = listPages();
   const server = http.createServer((req, res) => {
-    const url = new URL(req.url, "http://localhost");
-    let file;
-    try { file = path.join(WEB, decodeURIComponent(url.pathname)); } catch { file = ""; }
-    if (file !== WEB && !file.startsWith(WEB + path.sep)) { res.writeHead(404).end("Not found"); return; }
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
-      if (!url.pathname.endsWith("/")) { res.writeHead(302, { Location: `${url.pathname}/${url.search}` }).end(); return; }
-      file = path.join(file, "index.html");
-    }
-    if (!fs.existsSync(file)) { res.writeHead(404).end("Not found"); return; }
+    const address = req.url.split("?")[0];
+    if (address === "/staff") { res.writeHead(302, { Location: "/staff/" }).end(); return; }
+    const file = pages.get(address);
+    if (!file) { res.writeHead(404).end("Not found"); return; }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache" });
     fs.createReadStream(file).pipe(res);
   });

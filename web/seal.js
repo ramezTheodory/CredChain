@@ -106,7 +106,7 @@ export class Seal {
   start() {
     this.observer = new ResizeObserver(() => this.render());
     this.observer.observe(this.canvas);
-    document.fonts?.ready.then(() => this.render());
+    void document.fonts?.ready.then(() => this.render());
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
   }

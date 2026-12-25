@@ -24,6 +24,7 @@ func main() {
 	mime.AddExtensionType(".css", "text/css; charset=utf-8")
 	mime.AddExtensionType(".html", "text/html; charset=utf-8")
 	mime.AddExtensionType(".pdf", "application/pdf")
+	mime.AddExtensionType(".woff2", "font/woff2")
 
 	listener, port, err := listen()
 	if err != nil {

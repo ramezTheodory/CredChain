@@ -24,6 +24,7 @@ Changing one byte of the file changes the fingerprint, so an edited certificate 
 
 - **Nothing personal goes on-chain.** The PDF never leaves your browser. Only its hash is checked.
 - **Many issuers, one admin.** The admin accredits and suspends issuers. Each issuer can revoke only its own certificates.
+- **Every certificate has its own seal.** The site draws it from the hash, so two different files get two different seals.
 - **Soulbound.** Each credential is an ERC-721 token that can never be transferred or sold.
 
 ## Try it
@@ -118,4 +119,4 @@ One admin wallet controls who may issue, so anyone relying on a credential is tr
 
 Ramez Theodory · Omar Darwish · Ruwaya Almahadin
 
-Released under the [MIT License](LICENSE). The site bundles [ethers](https://github.com/ethers-io/ethers.js) (MIT).
+Released under the [MIT License](LICENSE). The site bundles [ethers](https://github.com/ethers-io/ethers.js) (MIT) and the Archivo font ([Open Font License](web/fonts/OFL.txt)).

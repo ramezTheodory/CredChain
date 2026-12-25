@@ -7,6 +7,7 @@
 # Never touch these bytes: the certificate's hash is what gets verified.
 *.pdf binary
 *.png binary
+*.woff2 binary
 *.ico binary
 *.syso binary
 web/vendor/** -diff linguist-vendored

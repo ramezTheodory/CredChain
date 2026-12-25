@@ -1,6 +1,7 @@
 // CredChain front end: plain JavaScript + ethers v6 (vendored, no build step).
 import { ethers } from "./vendor/ethers.min.js";
 import { CONTRACT_ADDRESS, DEPLOY_BLOCK, CHAIN_ID, CHAIN_ID_HEX, EXPLORER, READ_RPCS, ABI, LOCAL, NETWORK_NAME, wallet, FAUCET_URL, VERIFIED_LINKS, SOURCIFY_API } from "./config.js";
+import { Seal, stampSeal, stampAll } from "./seal.js";
 
 // ---------------------------------------------------------------------------
 // State
@@ -26,7 +27,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
 const addrLink = (a) => LOCAL ? `<span class="mono" title="${a}">${short(a)}</span>` : `<a href="${EXPLORER}/address/${a}" target="_blank" rel="noopener" class="mono">${short(a)}</a>`;
-const txLink = (h) => LOCAL ? `<span class="mono" title="${h}">tx ${short(h)}</span>` : `<a href="${EXPLORER}/tx/${h}" target="_blank" rel="noopener">View on Etherscan ↗</a>`;
+const txLink = (h) => LOCAL ? `<span class="mono" title="${h}">tx ${short(h)}</span>` : `<a href="${EXPLORER}/tx/${h}" target="_blank" rel="noopener">View on Etherscan</a>`;
 const fmtDate = (ts) => (Number(ts) === 0 ? "Never" : new Date(Number(ts) * 1000).toLocaleString());
 
 // ---------------------------------------------------------------------------
@@ -63,22 +64,22 @@ async function checkContract() {
   if (!LOCAL) b.href = VERIFIED_LINKS.Etherscan;
   try {
     const code = await readProvider.getCode(CONTRACT_ADDRESS);
-    if (!code || code === "0x") { b.className = "badge red"; b.textContent = "⚠ No contract at this address"; return; }
+    if (!code || code === "0x") { b.className = "badge red"; b.textContent = "No contract at this address"; return; }
   } catch { b.className = "badge grey"; b.textContent = "Contract: can't check"; return; }
-  if (LOCAL) { b.className = "badge green"; b.textContent = "✓ Local contract"; return; }
+  if (LOCAL) { b.className = "badge green"; b.textContent = "Local contract"; return; }
   try {
     const r = await fetch(SOURCIFY_API);
     const j = r.ok ? await r.json() : {};
     if (j.match === "exact_match" || j.match === "match") {
       b.className = "badge green";
-      b.textContent = "✓ Verified contract";
+      b.textContent = "Verified contract";
       b.title = `Source code verified (Sourcify: ${j.match.replace("_", " ")}, ${j.verifiedAt?.slice(0, 10) || ""}). Also verified on Etherscan and Blockscout. Click to read the code.`;
     } else {
       b.className = "badge amber"; b.textContent = "Contract source not verified";
     }
   } catch {
     // Sourcify unreachable: still show the contract exists, and the static links.
-    b.className = "badge green"; b.textContent = "✓ Contract found"; b.title = "Click to read the verified source on Etherscan.";
+    b.className = "badge green"; b.textContent = "Contract found"; b.title = "Click to read the verified source on Etherscan.";
   }
 }
 
@@ -144,14 +145,15 @@ function updateWriteButtons() {
 function toast(state, title, body) {
   const el = document.createElement("div");
   el.className = `tx ${state}`;
-  el.innerHTML = `<button class="x" title="Dismiss">×</button><strong></strong><div class="body"></div>`;
-  el.querySelector(".x").onclick = () => el.remove();
+  el.innerHTML = `<button class="x" title="Dismiss" aria-label="Dismiss">×</button><strong></strong><div class="body"></div>`;
+  const close = () => { el.classList.add("leaving"); setTimeout(() => el.remove(), 220); };
+  el.querySelector(".x").onclick = close;
   $("txLog").prepend(el);
   const set = (s, t, b) => {
     el.className = `tx ${s}`;
     el.querySelector("strong").textContent = t;
     el.querySelector(".body").innerHTML = b || "";
-    if (s === "confirmed" || s === "info") setTimeout(() => el.remove(), 15000);
+    if (s === "confirmed" || s === "info") setTimeout(close, 15000);
   };
   set(state, title, body);
   return set;
@@ -185,6 +187,18 @@ async function runTx(label, method, args, onDone) {
   } finally {
     txBusy = false; updateWriteButtons();
   }
+}
+
+// Same questions as a browser confirm(), in the page's own style. Resolves to true only on the action button.
+function ask(title, lines, action) {
+  const d = $("askDialog");
+  $("askTitle").textContent = title;
+  $("askBody").replaceChildren(...lines.map((l) => Object.assign(document.createElement("p"), { textContent: l })));
+  $("askYes").textContent = action;
+  d.returnValue = "";
+  d.showModal();
+  $("askNo").focus();
+  return new Promise((done) => d.addEventListener("close", () => done(d.returnValue === "yes"), { once: true }));
 }
 
 // Token ids minted in a receipt, read from its CredentialIssued events.
@@ -276,8 +290,8 @@ async function refreshRoles() {
   const rb = $("roleBadge");
   rb.classList.remove("hidden");
   if (isAdmin) { rb.className = "badge blue"; rb.textContent = isIssuer ? "Admin + Issuer" : "Admin"; }
-  else if (isIssuer) { rb.className = "badge blue"; rb.textContent = `Issuer · ${await readContract.issuerName(account)}`; }
-  else { rb.className = "badge grey"; rb.textContent = "Student / viewer"; }
+  else if (isIssuer) { rb.className = "badge blue"; rb.textContent = `Issuer: ${await readContract.issuerName(account)}`; }
+  else { rb.className = "badge grey"; rb.textContent = "Student or viewer"; }
   updateGates(isAdmin, isIssuer);
 }
 
@@ -336,49 +350,78 @@ function guarded(label, fn) {
 // ---------------------------------------------------------------------------
 // Verify (public)
 // ---------------------------------------------------------------------------
+let verifySeal = null;   // the large seal on the Verify page
+let verifyRun = 0;       // only the newest check may write its answer
+let readReady = null;    // resolves once a read RPC answered
+
+// The hash in groups of four, so two people can compare it by eye. Copying it still gives one clean string.
+const hashGrid = (hash) => hash.slice(2).match(/.{4}/g).map((g, i) => `<span style="--i:${i}">${g}</span>`).join("");
+
+function showVerifyIntro() {
+  verifyRun++;
+  verifySeal.reset();
+  $("tab-verify").classList.remove("checked");
+  $("verifyResult").innerHTML = $("sealHash").innerHTML = "";
+  $("verifyHash").value = ""; $("verifyFile").value = "";
+  $("verifyBrowse").focus();
+}
+
 async function verifyHash(hash) {
+  const run = ++verifyRun;
   const out = $("verifyResult");
-  out.innerHTML = `<div class="result">Checking on-chain…</div>`;
-  try {
-    const [status, tokenId, holder, issuer, issuedAt] = await readContract.verify(hash);
-    const s = STATUS[Number(status)];
-    if (s === "NotFound") {
-      out.innerHTML = `<div class="result notfound"><div class="big">✗ Not found</div>
-        <p>No credential on CredChain matches this document. It may have been altered, or it was never issued.</p>
-        <dl><dt>Hash</dt><dd class="mono">${hash}</dd></dl></div>`;
-      return;
-    }
-    const [cred, name] = await Promise.all([readContract.getCredential(tokenId), readContract.issuerName(issuer)]);
-    const label = { Valid: "✓ Valid credential", Revoked: "✗ Revoked", Expired: "⚠ Genuine, but expired" }[s];
-    const active = await readContract.hasRole(ISSUER_ROLE, issuer);
-    out.innerHTML = `<div class="result ${s.toLowerCase()}"><div class="big">${label}</div>
-      <div class="issuedby">
-        <div class="hint">Issued by</div>
-        <div class="name">${esc(name || "(unnamed issuer)")}</div>
-        <div class="tip">Check that this matches the university or faculty printed on the PDF. If it doesn't, the certificate is not genuine.</div>
-        ${s === "Expired" ? `<div class="warnline">This credential is genuine and was really issued to this holder, but its validity period ended on ${fmtDate(cred.expiresAt)}.</div>` : ""}
-        ${active ? "" : `<div class="warnline">⚠ This issuer is currently suspended. Credentials it issued before suspension stay valid unless revoked.</div>`}
-      </div>
-      <dl>
-        <dt>Token ID</dt><dd>#${tokenId}</dd>
-        <dt>Issuer wallet</dt><dd>${addrLink(issuer)}</dd>
-        <dt>Holder</dt><dd>${holder === issuer ? `Held in the issuer's university records ${addrLink(holder)}` : addrLink(holder)}</dd>
-        <dt>Issued at</dt><dd>${fmtDate(issuedAt)}</dd>
-        <dt>Expires</dt><dd>${fmtDate(cred.expiresAt)}</dd>
-        <dt>Hash</dt><dd class="mono">${hash}</dd>
-        <dt>Checked against</dt><dd>CredChain ${addrLink(CONTRACT_ADDRESS)} ${LOCAL ? "on your local test chain" : `on Sepolia · <a href="${VERIFIED_LINKS.Etherscan}" target="_blank" rel="noopener">verified source ↗</a>`}</dd>
-      </dl></div>`;
-  } catch (e) {
-    out.innerHTML = `<div class="result notfound"><div class="big">Could not verify</div><p>${esc(friendlyError(e))}</p></div>`;
+  $("tab-verify").classList.add("checked");
+  $("sealHash").innerHTML = hashGrid(hash);
+  out.innerHTML = `<div class="result checking"><div class="big">Checking on-chain…</div></div>`;
+  const drawn = verifySeal.draw(hash); // ink only: the seal takes no verdict colour before the contract answers
+  let status = null, html;
+  try { [status, html] = await verdictFor(hash); }
+  catch (e) { html = `<div class="result notfound"><div class="big">Could not verify</div><p>${esc(friendlyError(e))}</p></div>`; }
+  await drawn;
+  if (run !== verifyRun) return;
+  out.innerHTML = html + `<button id="verifyAgain" class="btn">Check another PDF</button>`;
+  $("verifyAgain").onclick = showVerifyIntro;
+  if (status) verifySeal.settle(status);
+}
+
+async function verdictFor(hash) {
+  await readReady;
+  const [status, tokenId, holder, issuer, issuedAt] = await readContract.verify(hash);
+  const s = STATUS[Number(status)];
+  if (s === "NotFound") {
+    return ["notfound", `<div class="result notfound"><div class="big">Not found</div>
+      <p>No credential on CredChain matches this document. It may have been altered, or it was never issued.</p>
+      <p>Ask for the original PDF file. Opening and re-saving a PDF is enough to change its hash.</p></div>`];
   }
+  const [cred, name, active] = await Promise.all([
+    readContract.getCredential(tokenId), readContract.issuerName(issuer), readContract.hasRole(ISSUER_ROLE, issuer),
+  ]);
+  const label = { Valid: "Valid credential", Revoked: "Revoked", Expired: "Genuine, but expired" }[s];
+  return [s.toLowerCase(), `<div class="result ${s.toLowerCase()}"><div class="big">${label}</div>
+    <div class="issuedby">
+      <div class="hint">Issued by</div>
+      <div class="name">${esc(name || "(unnamed issuer)")}</div>
+      <div class="tip">Check that this matches the university or faculty printed on the PDF. If it doesn't, the certificate is not genuine.</div>
+      ${s === "Expired" ? `<div class="warnline">This credential is genuine and was really issued to this holder, but its validity period ended on ${fmtDate(cred.expiresAt)}.</div>` : ""}
+      ${active ? "" : `<div class="warnline">This issuer is currently suspended. Credentials it issued before suspension stay valid unless revoked.</div>`}
+    </div>
+    <dl>
+      <dt>Token ID</dt><dd>#${tokenId}</dd>
+      <dt>Issuer wallet</dt><dd>${addrLink(issuer)}</dd>
+      <dt>Holder</dt><dd>${holder === issuer ? `Held in the issuer's university records ${addrLink(holder)}` : addrLink(holder)}</dd>
+      <dt>Issued at</dt><dd>${fmtDate(issuedAt)}</dd>
+      <dt>Expires</dt><dd>${fmtDate(cred.expiresAt)}</dd>
+      <dt>Checked against</dt><dd>CredChain ${addrLink(CONTRACT_ADDRESS)} ${LOCAL ? "on your local test chain" : `on Sepolia, <a href="${VERIFIED_LINKS.Etherscan}" target="_blank" rel="noopener">verified source</a>`}</dd>
+    </dl></div>`];
 }
 
 function setupVerify() {
   const dz = $("dropzone"), fileIn = $("verifyFile");
+  verifySeal = new Seal($("verifySeal"), { idleHash: ethers.id("CredChain blank seal") });
   const handle = async (file) => {
     if (!file) return;
     if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
-      $("verifyResult").innerHTML = `<div class="result notfound">Please choose a PDF file.</div>`;
+      showVerifyIntro();
+      $("verifyResult").innerHTML = `<p class="notice">Please choose a PDF file.</p>`;
       return;
     }
     const h = await hashFile(file);
@@ -388,13 +431,13 @@ function setupVerify() {
   };
   dz.onclick = () => fileIn.click();
   $("verifyBrowse").onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileIn.click(); };
-  fileIn.onchange = () => handle(fileIn.files[0]);
-  dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("over"); };
-  dz.ondragleave = () => dz.classList.remove("over");
-  dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); handle(e.dataTransfer.files[0]); };
+  fileIn.onchange = () => { handle(fileIn.files[0]); fileIn.value = ""; };
+  dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("over"); verifySeal.hover(true); };
+  dz.ondragleave = (e) => { if (dz.contains(e.relatedTarget)) return; dz.classList.remove("over"); verifySeal.hover(false); };
+  dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); verifySeal.hover(false); handle(e.dataTransfer.files[0]); };
   $("verifyBtn").onclick = () => {
     try { verifyHash(checkHash($("verifyHash"))); }
-    catch (e) { $("verifyResult").innerHTML = `<div class="result notfound">${esc(e.message)}</div>`; }
+    catch (e) { $("verifyResult").innerHTML = `<p class="notice">${esc(e.message)}</p>`; }
   };
   // Shareable link: index.html?hash=0x…
   const q = new URLSearchParams(location.search).get("hash");
@@ -410,7 +453,7 @@ async function loadStudent() {
   let who = input.value.trim() || account;
   if (!who) { box.innerHTML = `<p class="notice">Connect your wallet or paste an address.</p>`; return; }
   if (!mark(input, !input.value.trim() || ethers.isAddress(who))) { box.innerHTML = `<p class="notice">That is not a valid address.</p>`; return; }
-  box.innerHTML = "Loading…";
+  box.innerHTML = `<p class="hint">Loading…</p>`;
   try {
     const ids = await readContract.credentialsOf(who);
     if (!ids.length) { box.innerHTML = `<p class="notice">No credentials for ${esc(short(who))} yet.</p>`; return; }
@@ -419,18 +462,20 @@ async function loadStudent() {
       const [[status], name] = await Promise.all([readContract.verify(cred.docHash), readContract.issuerName(cred.issuer)]);
       const s = STATUS[Number(status)];
       const link = `${location.origin}${location.pathname}?hash=${cred.docHash}`;
-      return `<div class="result ${s.toLowerCase()}">
-        <div class="big">Credential #${id} <span class="badge ${{ Valid: "green", Revoked: "red", Expired: "amber" }[s]}">${s}</span></div>
+      return `<div class="result cred ${s.toLowerCase()}">
+        <canvas class="seal" data-seal="${cred.docHash}" data-status="${s.toLowerCase()}" aria-hidden="true"></canvas>
+        <div><div class="big">Credential #${id} <span class="badge ${{ Valid: "green", Revoked: "red", Expired: "amber" }[s]}">${s}</span></div>
         <dl>
           <dt>Issuer</dt><dd>${esc(name || "(unnamed issuer)")} ${addrLink(cred.issuer)}</dd>
           <dt>Issued</dt><dd>${fmtDate(cred.issuedAt)}</dd>
           <dt>Expires</dt><dd>${fmtDate(cred.expiresAt)}</dd>
           <dt>Hash</dt><dd class="mono">${cred.docHash}</dd>
-          <dt>Share</dt><dd><a href="${esc(link)}" target="_blank">Verification link</a>${LOCAL ? "" : ` ·
-            <a href="${EXPLORER}/nft/${CONTRACT_ADDRESS}/${id}" target="_blank" rel="noopener">Token on Etherscan ↗</a>`}</dd>
-        </dl></div>`;
+          <dt>Share</dt><dd><a href="${esc(link)}" target="_blank">Verification link</a>${LOCAL ? "" : `
+            <a href="${EXPLORER}/nft/${CONTRACT_ADDRESS}/${id}" target="_blank" rel="noopener">Token on Etherscan</a>`}</dd>
+        </dl></div></div>`;
     }));
     box.innerHTML = cards.join("");
+    stampAll(box);
   } catch (e) {
     box.innerHTML = `<p class="notice">${esc(friendlyError(e))}</p>`;
   }
@@ -504,10 +549,29 @@ function parseBatch() {
   return { students, hashes };
 }
 
+// The seal beside the issue form shows which document is about to be issued.
+let issueSeal = null, issueSealHash = "";
+function syncIssueSeal() {
+  const v = $("issHash").value.trim().toLowerCase();
+  const ok = HASH_RE.test(v);
+  if (ok ? v === issueSealHash : !issueSealHash) return;
+  issueSealHash = ok ? v : "";
+  $("issSealBox").classList.remove("issued");
+  $("issSealNote").textContent = ok ? "Seal of the chosen document" : "Choose a PDF to see its seal";
+  ok ? issueSeal.draw(v, 1000) : issueSeal.reset();
+}
+function pressIssueSeal(id) {
+  $("issSealBox").classList.add("issued");
+  $("issSealNote").textContent = `Credential #${id} issued`;
+  issueSeal.settle("valid");
+}
+
 function setupIssuer() {
+  issueSeal = new Seal($("issSeal"), { idleHash: ethers.id("CredChain blank seal"), idleAlpha: 0.35 });
+  $("issHash").oninput = syncIssueSeal;
   $("issFile").onchange = async () => {
     const f = $("issFile").files[0];
-    if (f) { $("issHash").value = await hashFile(f); mark($("issHash"), true); }
+    if (f) { $("issHash").value = await hashFile(f); mark($("issHash"), true); syncIssueSeal(); }
   };
   $("batchFiles").onchange = async () => {
     const lines = [];
@@ -543,6 +607,8 @@ function setupIssuer() {
     await runTx("Issue credential", "issue", [student, hash, exp, uri], (rc) => {
       const [id] = issuedIds(rc);
       if (id !== undefined) toast("confirmed", `Credential #${id} issued`, `Share this verify link with the student: <a href="?hash=${hash}" target="_blank">verify #${id}</a>`);
+      if (id !== undefined) pressIssueSeal(id);
+      issueSealHash = "";
       $("issStudent").value = $("issHash").value = $("issUri").value = ""; $("issFile").value = "";
       $("issConfirm").checked = false; $("issCheck").textContent = "";
     });
@@ -570,7 +636,7 @@ function setupIssuer() {
     try { cred = await readContract.getCredential(id); } catch (e) { throw new Error(friendlyError(e)); }
     const [nm, holder] = await Promise.all([readContract.issuerName(cred.issuer), readContract.ownerOf(id)]);
     if (cred.revoked) throw new Error(`Credential #${id} is already revoked.`);
-    if (!confirm(`Revoke credential #${id}?\n\nIssued by: ${nm || cred.issuer}\nHolder: ${holder}\nReason: ${REASONS[reason]}\n\nThis cannot be undone.`)) return;
+    if (!(await ask(`Revoke credential #${id}?`, [`Issued by: ${nm || cred.issuer}`, `Holder: ${holder}`, `Reason: ${REASONS[reason]}`, "This cannot be undone."], "Revoke"))) return;
     await runTx(`Revoke #${id}`, "revoke", [id, reason]);
   });
 }
@@ -590,7 +656,7 @@ function setupAdmin() {
     const addr = checkAddress($("suspendAddr"));
     if (!(await readContract.hasRole(ISSUER_ROLE, addr))) throw new Error("That address is not an active issuer.");
     const nm = await readContract.issuerName(addr);
-    if (!confirm(`Suspend issuer "${nm || addr}"?\n\nThey will no longer be able to issue or revoke. Credentials they already issued stay valid unless revoked.`)) return;
+    if (!(await ask(`Suspend issuer "${nm || addr}"?`, ["They will no longer be able to issue or revoke. Credentials they already issued stay valid unless revoked."], "Suspend issuer"))) return;
     await runTx("Suspend issuer", "suspendIssuer", [addr], () => { $("suspendAddr").value = ""; });
   });
   $("pauseBtn").onclick = () => runTx("Pause contract", "pause", []);
@@ -618,15 +684,18 @@ const WATCHED = new Set(["IssuerAdded", "IssuerSuspended", "CredentialIssued", "
 function describe(ev) {
   const a = ev.args;
   switch (ev.fragment.name) {
-    case "IssuerAdded": return `🏛 Issuer added: <strong>${esc(a.name)}</strong> ${addrLink(a.issuer)}`;
-    case "IssuerSuspended": return `⛔ Issuer suspended: ${addrLink(a.issuer)}`;
-    case "CredentialIssued": return `🎓 Credential #${a.tokenId} issued to ${addrLink(a.student)} by ${addrLink(a.issuer)}`;
-    case "CredentialRevoked": return `✗ Credential #${a.tokenId} revoked (${REASONS[Number(a.reason)] || a.reason})`;
-    case "Paused": return `⏸ Contract paused`;
-    case "Unpaused": return `▶ Contract unpaused`;
+    case "IssuerAdded": return `Issuer added: <strong>${esc(a.name)}</strong> ${addrLink(a.issuer)}`;
+    case "IssuerSuspended": return `Issuer suspended: ${addrLink(a.issuer)}`;
+    case "CredentialIssued": return `Credential #${a.tokenId} issued to ${addrLink(a.student)} by ${addrLink(a.issuer)}`;
+    case "CredentialRevoked": return `Credential #${a.tokenId} revoked (${REASONS[Number(a.reason)] || a.reason})`;
+    case "Paused": return `Contract paused`;
+    case "Unpaused": return `Contract unpaused`;
   }
 }
 
+const docHashes = new Map(); // token id -> document hash, so a revocation can show the same seal
+// Seals added while the page was hidden had no size yet.
+const repaintFeed = () => document.querySelectorAll("#feed canvas").forEach((c) => stampSeal(c, c.dataset.hash, c.dataset.tone));
 let polling = false;
 async function pollEvents(initial = false) {
   if (polling || !readContract) return;
@@ -648,10 +717,20 @@ async function pollEvents(initial = false) {
       if (n === "IssuerAdded" || n === "IssuerSuspended") { issuers.add(ev.args.issuer); issuersChanged = true; }
       if (n === "Paused" || n === "Unpaused") refreshStatus();
       if (account && n === "CredentialIssued" && ev.args.student === account) mine = true;
+      if (n === "CredentialIssued") docHashes.set(ev.args.tokenId, ev.args.docHash);
+      const sealed = n.startsWith("Credential") && docHashes.get(ev.args.tokenId);
       const div = document.createElement("div");
       div.className = `ev${initial ? "" : " new"}`;
-      div.innerHTML = `${describe(ev)} <span class="hint">· block ${ev.blockNumber} · ${txLink(ev.transactionHash)}</span>`;
+      div.innerHTML = `${sealed ? `<canvas class="seal" aria-hidden="true"></canvas>` : `<span class="nomark"></span>`}
+        <span class="what">${describe(ev)}</span> <span class="hint">Block ${ev.blockNumber} ${txLink(ev.transactionHash)}</span>`;
+      $("feedEmpty")?.remove();
+      div.onanimationend = () => div.classList.remove("new"); // flash once, the first time it is seen
       feed.prepend(div);
+      if (sealed) {
+        const c = div.querySelector("canvas");
+        c.dataset.hash = sealed; c.dataset.tone = n === "CredentialRevoked" ? "revoked" : "ink";
+        stampSeal(c, sealed, c.dataset.tone);
+      }
       if (!initial) toast("info", "New on-chain event", describe(ev));
     }
     if (issuersChanged) renderIssuers();
@@ -666,12 +745,23 @@ async function pollEvents(initial = false) {
 // ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
+// The line under the menu slides to the open page.
+function moveTabLine() {
+  const b = document.querySelector("#tabs button.active"), l = $("tabLine");
+  l.style.width = `${b.offsetWidth}px`; l.style.transform = `translateX(${b.offsetLeft}px)`;
+  b.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 function setupTabs() {
+  new ResizeObserver(moveTabLine).observe($("tabs"));
+  document.fonts?.ready.then(moveTabLine);
   document.querySelectorAll("#tabs button").forEach((b) => {
     b.onclick = () => {
-      document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("active", x === b));
+      document.querySelectorAll("#tabs button").forEach((x) => { x.classList.toggle("active", x === b); x === b ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); });
+      moveTabLine();
       document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("hidden", t.id !== `tab-${b.dataset.tab}`));
       if (b.dataset.tab === "student") loadStudent();
+      if (b.dataset.tab === "activity") repaintFeed();
     };
   });
 }
@@ -681,7 +771,7 @@ async function main() {
   $("contractLink").textContent = CONTRACT_ADDRESS;
   $("faucetBadge").href = $("faucetLink").href = FAUCET_URL;
   $("verifiedLinks").innerHTML = "Source verified on " + Object.entries(VERIFIED_LINKS)
-    .map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join(" · ");
+    .map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(", ");
   $("etherscanRead").href = `${EXPLORER}/address/${CONTRACT_ADDRESS}#readContract`;
   $("verifyContract").textContent = CONTRACT_ADDRESS;
   if (LOCAL) { // Etherscan, the faucet and "Sepolia" only make sense for the real deployment
@@ -689,6 +779,7 @@ async function main() {
     document.querySelectorAll(".localOnly").forEach((e) => e.classList.remove("hidden"));
     document.querySelectorAll(".networkName").forEach((e) => { e.textContent = NETWORK_NAME; });
   }
+  stampSeal($("brandSeal"), CONTRACT_ADDRESS + "0".repeat(24)); // the site's own seal is drawn from the contract address
   setupTabs();
   $("connectBtn").onclick = connect;
   $("switchBtn").onclick = switchToSepolia;
@@ -697,13 +788,15 @@ async function main() {
   setupAdmin();
   updateWriteButtons();
 
+  readReady = initReadProvider();
+  readReady.catch(() => {}); // reported just below, and by any check that is waiting for it
+  setupVerify();
   try {
-    await initReadProvider();
+    await readReady;
   } catch (e) {
     toast("failed", "Offline", esc(e.message));
     return;
   }
-  setupVerify();
   checkContract();
   refreshStatus();
   pollEvents(true);

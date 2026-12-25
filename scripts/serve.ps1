@@ -29,6 +29,7 @@ while ($listener.IsListening) {
   $ctx = $listener.GetContext()
   $res = $ctx.Response
   try {
+    if (-not $ctx.Request.IsLocal) { $res.StatusCode = 403; continue }
     $rel = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath).TrimStart('/')
     $file = [IO.Path]::GetFullPath((Join-Path $root $rel))
     $inside = ($file + [IO.Path]::DirectorySeparatorChar).StartsWith($root + [IO.Path]::DirectorySeparatorChar)

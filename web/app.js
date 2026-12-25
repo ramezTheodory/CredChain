@@ -1,6 +1,7 @@
 // CredChain front end: plain JavaScript + ethers v6 (vendored, no build step).
 import { ethers } from "./vendor/ethers.min.js";
 import { CONTRACT_ADDRESS, DEPLOY_BLOCK, CHAIN_ID, CHAIN_ID_HEX, EXPLORER, READ_RPCS, ABI, LOCAL, NETWORK_NAME, wallet, FAUCET_URL, VERIFIED_LINKS, SOURCIFY_API } from "./config.js";
+import { readEvents } from "./history.js";
 import { Seal, stampSeal, stampAll } from "./seal.js";
 
 // ---------------------------------------------------------------------------
@@ -704,13 +705,9 @@ async function pollEvents(initial = false) {
   polling = true;
   try {
     const head = await readProvider.getBlockNumber();
-    const found = [];
-    for (let from = lastScanned + 1; from <= head; from += 2000) {
-      const to = Math.min(from + 1999, head); // free RPCs cap the getLogs block range
-      const logs = await readContract.queryFilter("*", from, to);
-      found.push(...logs.filter((l) => l.fragment && WATCHED.has(l.fragment.name)));
-      lastScanned = to;
-    }
+    if (head <= lastScanned) return;
+    const found = (await readEvents(readContract, lastScanned + 1, head)).filter((l) => l.fragment && WATCHED.has(l.fragment.name));
+    lastScanned = head;
     if (!found.length) return;
     let issuersChanged = false, mine = false;
     const feed = $("feed");

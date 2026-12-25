@@ -47,7 +47,7 @@ async function main() {
   check("the activity page lists past events", await shows("#feed", "issued to"));
   check("fonts load", await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].some((f) => f.status === "loaded"))));
   await page.goto(`${base}/staff/?chain=${chain}`);
-  check("the staff portal reads the contract history", await page.waitForFunction(() => Number(document.querySelector("#kpiIssued")?.innerText) > 0, { timeout: 60000 }).then(() => true, () => false));
+  check("the staff portal reads the contract history", await page.waitForFunction(() => Number(document.querySelector("#kpiIssued")?.innerText) > 0, { timeout: 30000 }).then(() => true, () => false));
   check("no page errors", problems.length === 0);
   problems.forEach((p) => console.log("     ", p));
   if (failed) warnings.forEach((w) => console.log("  console:", w));

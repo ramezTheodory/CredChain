@@ -15,6 +15,7 @@ const NETWORKS = {
     explorer: "https://sepolia.etherscan.io",
     // Public read-only RPCs, tried in order (no wallet needed).
     rpcs: ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.drpc.org", "https://rpc.sepolia.org"],
+    history: "https://eth-sepolia.blockscout.com/api/eth-rpc", // past events, see history.js
   },
   // A private practice blockchain on your own computer, started with "npm run local".
   // The address is the same every time: first contract deployed by Hardhat's account #0.
@@ -25,6 +26,7 @@ const NETWORKS = {
     deployBlock: 0,
     explorer: null,
     rpcs: ["http://127.0.0.1:8545"],
+    history: null, // the local chain keeps everything
   },
 };
 
@@ -50,6 +52,7 @@ export const CHAIN_ID = net.chainId;
 export const CHAIN_ID_HEX = "0x" + net.chainId.toString(16);
 export const EXPLORER = net.explorer;
 export const READ_RPCS = net.rpcs;
+export const HISTORY_RPC = net.history;
 
 // Free Sepolia test ETH (Google sign-in needed).
 export const FAUCET_URL = "https://cloud.google.com/application/web3/faucet/ethereum/sepolia";

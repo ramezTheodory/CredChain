@@ -3,6 +3,7 @@
 // every write is signed in the staff member's own wallet (MetaMask).
 import { ethers } from "../vendor/ethers.min.js";
 import { CONTRACT_ADDRESS, DEPLOY_BLOCK, CHAIN_ID, CHAIN_ID_HEX, EXPLORER, READ_RPCS, ABI, LOCAL, NETWORK_NAME, wallet, PUBLIC_VERIFY_URL } from "../config.js";
+import { readEvents } from "../history.js";
 
 // ---------------------------------------------------------------------------
 // Constants and state
@@ -14,7 +15,6 @@ const STATUS = ["NotFound", "Valid", "Revoked", "Expired"];
 const REASONS = { 1: "Issued in error", 2: "Fraud", 3: "Withdrawn" };
 const HASH_RE = /^0x[0-9a-fA-F]{64}$/;
 const WATCHED = new Set(["IssuerAdded", "IssuerSuspended", "CredentialIssued", "CredentialRevoked", "Paused", "Unpaused"]);
-const CHUNK = 2000; // free RPCs cap the getLogs block range
 
 let readProvider = null, readContract = null;
 let browserProvider = null, signer = null, account = null, chainOk = false;
@@ -268,11 +268,10 @@ async function poll() {
   const fresh = [];
   try {
     const head = await readProvider.getBlockNumber();
-    for (let from = lastScanned + 1; from <= head; from += CHUNK) {
-      const to = Math.min(from + CHUNK - 1, head);
-      const logs = await readContract.queryFilter("*", from, to);
-      for (const l of logs) if (l.fragment && WATCHED.has(l.fragment.name)) fresh.push(l);
-      lastScanned = to;
+    if (head > lastScanned) {
+      const logs = await readEvents(readContract, lastScanned + 1, head);
+      fresh.push(...logs.filter((l) => l.fragment && WATCHED.has(l.fragment.name)));
+      lastScanned = head;
     }
     $("sysBlock").textContent = `block ${lastScanned.toLocaleString()}`;
     for (const l of fresh) await ingest(l);

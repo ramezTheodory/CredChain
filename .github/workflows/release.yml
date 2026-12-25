@@ -1,4 +1,4 @@
-# Builds the double-click apps and publishes them as a release.
+# Builds the double-click apps, tries the Windows one on a real Windows machine, then publishes them.
 # Actions > Release > Run workflow, then type the version number.
 name: Release
 on:
@@ -9,9 +9,9 @@ on:
         required: true
         default: v1.0.0
 permissions:
-  contents: write
+  contents: read
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -32,8 +32,39 @@ jobs:
             tar -czf "dist/CredChain-$3.tar.gz" CredChain
           done
           cd dist && sha256sum * > SHA256SUMS.txt
-      - name: Publish
-        env:
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apps
+          path: dist
+
+  try-on-windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: apps
+          path: dist
+      - run: npm install --no-save --prefix "$env:RUNNER_TEMP/smoke" puppeteer-core
+      - run: ./scripts/windows-check.ps1 .\dist\CredChain.exe sepolia
+
+  publish:
+    needs: try-on-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only this job may write, and it runs no project code
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: apps
+          path: dist
+      - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: gh release create "$VERSION" dist/* --title "CredChain $VERSION" --notes-file .github/release-notes.md --target "$GITHUB_SHA"

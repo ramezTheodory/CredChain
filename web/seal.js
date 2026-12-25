@@ -10,7 +10,7 @@ const clamp = (t) => Math.max(0, Math.min(1, t));
 // Four woven bands, from the rim inwards. Every number that shapes them is read from the hash bytes.
 function bandsFor(hash) {
   const hex = hash.replace(/^0x/, "").padEnd(64, "0");
-  const b = Array.from({ length: 32 }, (_, i) => parseInt(hex.substr(i * 2, 2), 16));
+  const b = Array.from({ length: 32 }, (_, i) => parseInt(hex.slice(i * 2, i * 2 + 2), 16));
   const pick = (i, lo, hi) => lo + (b[i] % (hi - lo + 1));
   const part = (i, lo, hi) => lo + (b[i] / 255) * (hi - lo);
   return [
@@ -89,15 +89,23 @@ export function stampAll(root) {
 
 // The large animated seal.
 export class Seal {
+  bands = null; // the document's bands, or null while the seal is blank
+  o = { ...still, tone: INK };
+  swell = 0;
+  eager = false;
+  spin = 0;
+  run = 0;
+  last = 0;
+
   constructor(canvas, { idleHash, idleAlpha = 0.6 }) {
     this.canvas = canvas;
     this.idle = bandsFor(idleHash);
     this.idleAlpha = idleAlpha;
-    this.bands = null;
-    this.o = { ...still, tone: INK };
-    this.swell = 0; this.eager = false; this.spin = 0; this.run = 0;
-    this.last = 0;
-    new ResizeObserver(() => this.render()).observe(canvas);
+  }
+  // Begins the idle drift and keeps the seal sharp when its size or the font changes. Call once.
+  start() {
+    this.observer = new ResizeObserver(() => this.render());
+    this.observer.observe(this.canvas);
     document.fonts?.ready.then(() => this.render());
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);

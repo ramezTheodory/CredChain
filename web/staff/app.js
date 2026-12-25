@@ -279,7 +279,7 @@ async function poll() {
     if (fresh.length && synced) {
       for (const l of fresh) {
         const ev = events.find((e) => e.tx === l.transactionHash && e.logIndex === l.index);
-        if (ev && !same(ev.actor, account)) toast("info", "New on-chain activity", describe(ev).text);
+        if (ev && !same(ev.actor, account)) toast("info", "New on-chain activity", esc(describe(ev).text));
       }
     }
     if (fresh.length || !synced) {
@@ -732,7 +732,7 @@ function setupBatch() {
     if (!rc) return;
     const ids = [];
     for (const log of rc.logs) { try { const p = iface.parseLog(log); if (p?.name === "CredentialIssued") ids.push([p.args.tokenId.toString(), p.args.docHash]); } catch {} }
-    const csv = "token_id,student,document_hash,verify_link,note\n" + ids.map(([id, h]) => { const r = rows.find((x) => x.hash === h); return [id, r?.student, h, verifyLink(h), `"${(r?.note || "").replace(/"/g, "'")}"`].join(","); }).join("\n");
+    const csv = "token_id,student,document_hash,verify_link,note\n" + ids.map(([id, h]) => { const r = rows.find((x) => x.hash === h); return [id, r?.student, h, verifyLink(h), csvCell(r?.note)].join(","); }).join("\n");
     $("batchTable").innerHTML = `<div class="callout green"><strong>✓ ${ids.length} credentials issued (#${ids[0]?.[0]}–#${ids.at(-1)?.[0]}).</strong> ${txLink(rc.hash, "Transaction ↗")}
       <div class="row-actions"><button class="btn small" id="batchReceipt">⤓ Download receipt CSV with verification links</button></div></div>`;
     $("batchReceipt").onclick = () => download("credchain-batch-receipt.csv", csv);
@@ -836,7 +836,8 @@ function download(name, text) {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type: "text/csv" })), download: name });
   a.click(); URL.revokeObjectURL(a.href);
 }
-const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+// A leading = + - @ would run as a formula in Excel, so such text gets an apostrophe in front.
+const csvCell = (v) => `"${String(v ?? "").replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
 
 function setupExports() {
   $("regCsv").onclick = () => {

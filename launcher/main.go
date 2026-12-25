@@ -48,6 +48,8 @@ func main() {
 	files := http.FileServerFS(web.Files)
 	err = http.Serve(listener, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY") // no other site may show this one inside itself
 		files.ServeHTTP(w, r)
 	}))
 	fmt.Println("CredChain stopped:", err)

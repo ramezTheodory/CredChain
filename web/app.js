@@ -417,6 +417,7 @@ async function verdictFor(hash) {
 function setupVerify() {
   const dz = $("dropzone"), fileIn = $("verifyFile");
   verifySeal = new Seal($("verifySeal"), { idleHash: ethers.id("CredChain blank seal") });
+  verifySeal.start();
   const handle = async (file) => {
     if (!file) return;
     if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
@@ -568,6 +569,7 @@ function pressIssueSeal(id) {
 
 function setupIssuer() {
   issueSeal = new Seal($("issSeal"), { idleHash: ethers.id("CredChain blank seal"), idleAlpha: 0.35 });
+  issueSeal.start();
   $("issHash").oninput = syncIssueSeal;
   $("issFile").onchange = async () => {
     const f = $("issFile").files[0];

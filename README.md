@@ -10,9 +10,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Contract](https://img.shields.io/badge/Sepolia-verified%20contract-2b8a3e)](https://sepolia.etherscan.io/address/0x878D3F984C925cfd0c82E1F995195B124537a5cc#code)
 
-### [⬇ Download CredChain for Windows](https://github.com/ramezTheodory/CredChain/releases/latest/download/CredChain.exe)
+### [Open CredChain in your browser](https://rameztheodory.github.io/CredChain/)
 
-[macOS and Linux downloads](https://github.com/ramezTheodory/CredChain/releases/latest)
+Nothing to install. Prefer an app? [Download for Windows](https://github.com/ramezTheodory/CredChain/releases/latest/download/CredChain.exe) · [macOS and Linux](https://github.com/ramezTheodory/CredChain/releases/latest)
 
 </div>
 
@@ -31,7 +31,8 @@ Changing one byte of the file changes the fingerprint, so an edited certificate 
 
 | I want to… | Do this | You need |
 |---|---|---|
-| **Open the site** | Download [CredChain.exe](https://github.com/ramezTheodory/CredChain/releases/latest/download/CredChain.exe) and double-click it | Windows 10 or 11 |
+| **Open the site** | Go to [rameztheodory.github.io/CredChain](https://rameztheodory.github.io/CredChain/) | Any modern browser |
+| **Run it as an app** | Download [CredChain.exe](https://github.com/ramezTheodory/CredChain/releases/latest/download/CredChain.exe) and double-click it | Windows 10 or 11 |
 | **Open it from the source code** | **Code → Download ZIP**, unzip, double-click `start.bat` (macOS/Linux: `sh start.sh`) | Windows: nothing. Others: Python 3 or Node.js |
 | **Try everything, as admin, issuer and student** | From the source code, double-click `start-local.bat` (or run `npm ci`, then `npm run local`) | [Node.js 20+](https://nodejs.org) |
 
@@ -73,7 +74,7 @@ Use this if the app is blocked or the download link doesn't work. There is nothi
 
 ### The real contract, on Sepolia
 
-The first two options use the contract that is already deployed on the Sepolia test network.
+The first three options use the contract that is already deployed on the Sepolia test network.
 Verifying and browsing need no wallet. Issuing and revoking need [MetaMask](https://metamask.io) and a wallet the admin has accredited, so visitors can look but not issue.
 
 The issuer names on Sepolia are entries we made for the demo. They do not mean that any institution takes part.
@@ -94,8 +95,8 @@ Press Ctrl+C to stop. The chain is wiped each time.
 
 | Site | Address | For |
 |---|---|---|
-| Public site | `/` | Verifying certificates, students viewing their credentials, basic issuing and admin |
-| Staff portal | `/staff/` | Registrars and faculties: registry with search and CSV export, batch issue, audit log |
+| [Public site](https://rameztheodory.github.io/CredChain/) | `/` | Verifying certificates, students viewing their credentials, basic issuing and admin |
+| [Staff portal](https://rameztheodory.github.io/CredChain/staff/) | `/staff/` | Registrars and faculties: registry with search and CSV export, batch issue, audit log |
 
 ![Staff portal](docs/images/staff-portal.png)
 

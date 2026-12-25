@@ -35,9 +35,41 @@ Changing one byte of the file changes the fingerprint, so an edited certificate 
 | **Open it from the source code** | **Code → Download ZIP**, unzip, double-click `start.bat` (macOS/Linux: `sh start.sh`) | Windows: nothing. Others: Python 3 or Node.js |
 | **Try everything, as admin, issuer and student** | From the source code, double-click `start-local.bat` (or run `npm ci`, then `npm run local`) | [Node.js 20+](https://nodejs.org) |
 
-> **Windows says "Windows protected your PC"?** The app is not code-signed, so this can appear the first time.
-> Choose **More info → Run anyway**, or use `start.bat` from the source code instead.
-> On macOS, allow it under **System Settings → Privacy & Security**.
+## Download guide
+
+### Windows, the app
+
+1. Download [CredChain.exe](https://github.com/ramezTheodory/CredChain/releases/latest/download/CredChain.exe). If your browser warns about the file, choose **Keep**.
+2. Double-click `CredChain.exe` in your Downloads folder.
+3. If a blue **Windows protected your PC** window appears, click **More info**, then **Run anyway**. It appears because the app is not code-signed.
+4. Your browser opens the site. If it doesn't, go to <http://localhost:5173>.
+5. Keep the black window open while you use the site. Close it when you finish.
+
+### Windows, without the app
+
+Use this if the app is blocked or the download link doesn't work. There is nothing to install.
+
+1. Download [the project as a ZIP file](https://github.com/ramezTheodory/CredChain/archive/refs/heads/main.zip).
+2. Right-click the ZIP file and choose **Extract All**. Don't skip this: it doesn't work from inside the ZIP.
+3. Open the extracted `CredChain-main` folder and double-click `start.bat`. If Windows asks, choose **Run** (or **More info**, then **Run anyway**).
+4. Your browser opens the site. Keep the black window open while you use it.
+
+### macOS and Linux
+
+1. Download [the project as a ZIP file](https://github.com/ramezTheodory/CredChain/archive/refs/heads/main.zip) and unpack it.
+2. Open a terminal in the `CredChain-main` folder and run `sh start.sh`. It needs Python 3 or Node.js.
+3. Your browser opens the site. Press Ctrl+C in the terminal to stop.
+
+### If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| The browser didn't open | Go to the address shown in the black window |
+| The black window closes at once | Extract the ZIP first, then run `start.bat` from the extracted folder |
+| "No wallet found" | Install [MetaMask](https://metamask.io) in the same browser and reload. You only need it to issue or revoke |
+| "Could not reach any Sepolia RPC" | Check your internet connection. Some work and university networks block these servers |
+
+## Using it
 
 ### The real contract, on Sepolia
 

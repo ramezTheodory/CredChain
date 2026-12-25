@@ -1,12 +1,14 @@
 // Opens a running copy of the site in a real browser and checks that it works.
 //   node scripts/smoke-test.js http://localhost:5173 sepolia     (reads the real contract)
+//   node scripts/smoke-test.js https://rameztheodory.github.io/CredChain sepolia
 //   node scripts/smoke-test.js http://localhost:5173 local       (after "npm run local")
 // Needs Chrome or Edge, and: npm install --no-save puppeteer-core
 const fs = require("fs");
 const path = require("path");
 const puppeteer = require("puppeteer-core");
 
-const [base = "http://localhost:5173", chain = "sepolia"] = process.argv.slice(2);
+const [address = "http://localhost:5173", chain = "sepolia"] = process.argv.slice(2);
+const base = address.replace(/\/$/, "");
 const BROWSERS = [
   process.env.CHROME_PATH,
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
@@ -48,6 +50,8 @@ async function main() {
   check("fonts load", await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].some((f) => f.status === "loaded"))));
   await page.goto(`${base}/staff/?chain=${chain}`);
   check("the staff portal reads the contract history", await page.waitForFunction(() => Number(document.querySelector("#kpiIssued")?.innerText) > 0, { timeout: 30000 }).then(() => true, () => false));
+  const links = await page.$$eval("#regTable a, #publicLink", (all) => all.map((a) => a.href).filter((h) => !h.includes("etherscan.io")));
+  check("verify links point to this site", links.length > 1 && links.every((h) => h.toLowerCase().startsWith(`${base}/`.toLowerCase())));
   check("no page errors", problems.length === 0);
   problems.forEach((p) => console.log("     ", p));
   if (failed) warnings.forEach((w) => console.log("  console:", w));

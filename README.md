@@ -1,0 +1,121 @@
+<div align="center">
+
+<img src="launcher/icon.png" width="88" alt="">
+
+# CredChain
+
+**Tamper-evident academic certificates on Ethereum**
+
+[![Tests](https://github.com/ramezTheodory/CredChain/actions/workflows/ci.yml/badge.svg)](https://github.com/ramezTheodory/CredChain/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Contract](https://img.shields.io/badge/Sepolia-verified%20contract-2b8a3e)](https://sepolia.etherscan.io/address/0x878D3F984C925cfd0c82E1F995195B124537a5cc#code)
+
+### [⬇ Download CredChain for Windows](https://github.com/ramezTheodory/CredChain/releases/latest/download/CredChain.exe)
+
+[macOS and Linux downloads](https://github.com/ramezTheodory/CredChain/releases/latest)
+
+</div>
+
+A university issues a certificate as a PDF and records its fingerprint (a keccak256 hash) on the blockchain.
+Anyone can then drop the PDF on the CredChain site and see whether it is **valid**, **revoked**, **expired** or **not found**.
+Changing one byte of the file changes the fingerprint, so an edited certificate no longer verifies.
+
+![Verifying a certificate](docs/images/verify.png)
+
+- **Nothing personal goes on-chain.** The PDF never leaves your browser. Only its hash is checked.
+- **Many issuers, one admin.** The admin accredits and suspends issuers. Each issuer can revoke only its own certificates.
+- **Soulbound.** Each credential is an ERC-721 token that can never be transferred or sold.
+
+## Try it
+
+| I want to… | Do this | You need |
+|---|---|---|
+| **Open the site** | Download [CredChain.exe](https://github.com/ramezTheodory/CredChain/releases/latest/download/CredChain.exe) and double-click it | Windows 10 or 11 |
+| **Open it from the source code** | **Code → Download ZIP**, unzip, double-click `start.bat` (macOS/Linux: `sh start.sh`) | Windows: nothing. Others: Python 3 or Node.js |
+| **Try everything, as admin, issuer and student** | From the source code, double-click `start-local.bat` (or run `npm ci`, then `npm run local`) | [Node.js 20+](https://nodejs.org) |
+
+> **Windows says "Windows protected your PC"?** The app is not code-signed, so this can appear the first time.
+> Choose **More info → Run anyway**, or use `start.bat` from the source code instead.
+> On macOS, allow it under **System Settings → Privacy & Security**.
+
+### The real contract, on Sepolia
+
+The first two options use the contract that is already deployed on the Sepolia test network.
+Verifying and browsing need no wallet. Issuing and revoking need [MetaMask](https://metamask.io) and a wallet the admin has accredited, so visitors can look but not issue.
+
+The issuer names on Sepolia are entries we made for the demo. They do not mean that any institution takes part.
+
+### Your own copy, on your computer
+
+`npm run local` starts a private blockchain, deploys the contract, accredits an issuer, issues a sample certificate and opens the site.
+A bar at the top of the page switches you between admin, issuer, student and outsider. **You don't need MetaMask or test ETH**, and nothing you do is public.
+
+1. On **Verify**, download the sample certificate and drop it in. It is valid.
+2. Switch to **Issuer** and issue any PDF of your own. Issue it again and the contract refuses the duplicate.
+3. Revoke it, then verify it again.
+4. Switch to **Outsider** and try to issue. The contract refuses.
+
+Press Ctrl+C to stop. The chain is wiped each time.
+
+## Two sites, one contract
+
+| Site | Address | For |
+|---|---|---|
+| Public site | `/` | Verifying certificates, students viewing their credentials, basic issuing and admin |
+| Staff portal | `/staff/` | Registrars and faculties: registry with search and CSV export, batch issue, audit log |
+
+![Staff portal](docs/images/staff-portal.png)
+
+## The contract
+
+| | |
+|---|---|
+| Address | [`0x878D3F984C925cfd0c82E1F995195B124537a5cc`](https://sepolia.etherscan.io/address/0x878D3F984C925cfd0c82E1F995195B124537a5cc#code) on Sepolia |
+| Source verified on | [Etherscan](https://sepolia.etherscan.io/address/0x878D3F984C925cfd0c82E1F995195B124537a5cc#code) · [Sourcify](https://repo.sourcify.dev/11155111/0x878D3F984C925cfd0c82E1F995195B124537a5cc) · [Blockscout](https://eth-sepolia.blockscout.com/address/0x878D3F984C925cfd0c82E1F995195B124537a5cc?tab=contract) |
+| Built with | Solidity 0.8.24 (optimizer 200 runs, EVM Cancun), OpenZeppelin 5.6.1 `ERC721`, `AccessControl`, `Pausable` |
+
+| Function | Who | What it does |
+|---|---|---|
+| `verify(docHash)` | anyone | Status, token, holder, issuer and date for a document hash |
+| `credentialsOf(student)` / `getCredential(id)` | anyone | Look up credentials |
+| `issue(...)` / `batchIssue(...)` | accredited issuer | Record one certificate, or up to 50 at once |
+| `revoke(id, reason)` | its issuer, or the admin | Mark as revoked: 1 error, 2 fraud, 3 withdrawn |
+| `addIssuer(...)` / `suspendIssuer(...)` | admin | Manage who may issue |
+| `pause()` / `unpause()` | admin | Emergency stop for issuing |
+
+## For developers
+
+```bash
+npm ci
+npm test            # 44 contract tests
+npm run coverage
+npm run gas:bench   # gas cost of each action
+```
+
+```
+contracts/      the smart contract
+test/           Hardhat tests
+scripts/        local test chain, deployment, gas benchmark
+web/            the public site, plain HTML and JavaScript, no build step
+web/staff/      the staff portal
+launcher/       the small Go program behind CredChain.exe
+remix/          the same contract and 29 tests for the Remix IDE
+deployments/    details of the Sepolia deployment
+```
+
+**Build the app yourself:** `go build -o CredChain.exe ./launcher` (Go 1.24 or newer).
+
+**Deploy your own copy:** fill in `.env` from `.env.example`, run `npm run deploy:sepolia`, then follow the printed steps.
+
+**Prefer Remix?** See [remix/README.md](remix/README.md).
+
+## Limits
+
+This is a university project on a test network. It has not been professionally audited and should not be used for real qualifications.
+One admin wallet controls who may issue, so anyone relying on a credential is trusting that admin.
+
+## Authors
+
+Ramez Theodory · Omar Darwish · Ruwaya Almahadin
+
+Released under the [MIT License](LICENSE). The site bundles [ethers](https://github.com/ethers-io/ethers.js) (MIT).

@@ -1,0 +1,26 @@
+{
+  "name": "credchain",
+  "version": "1.0.0",
+  "description": "CredChain: soulbound ERC-721 academic credentials on Ethereum",
+  "scripts": {
+    "local": "node scripts/local.js",
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "coverage": "hardhat coverage",
+    "gas:bench": "hardhat run scripts/gas-bench.js",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.30.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1",
+    "dotenv": "^18.0.10"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

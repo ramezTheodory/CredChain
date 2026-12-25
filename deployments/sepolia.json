@@ -1,0 +1,14 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "address": "0x878D3F984C925cfd0c82E1F995195B124537a5cc",
+  "admin": "0x1ce1Ba0Dcdc25A2f3393b7947BEC0EfceD4EaFE8",
+  "deployTx": "0xc1411ab8019874cbde0aa5cc8fe2a80aa472d0f0e1f39f3ad6afdba2e6642647",
+  "blockNumber": 12355927,
+  "compiler": "0.8.24+commit.e11b9ed9, optimizer on 200 runs, evmVersion cancun",
+  "etherscan": "https://sepolia.etherscan.io/address/0x878D3F984C925cfd0c82E1F995195B124537a5cc#code",
+  "sourcify": "verified (exact match) 2026-12-17",
+  "blockscout": "https://eth-sepolia.blockscout.com/address/0x878D3F984C925cfd0c82E1F995195B124537a5cc",
+  "etherscanVerified": "yes (Standard-JSON, exact source) 2026-12-17",
+  "routescan": "verified 2026-12-17"
+}

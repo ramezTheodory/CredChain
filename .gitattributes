@@ -1,0 +1,13 @@
+* text=auto
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.sh  text eol=lf
+*.command text eol=lf
+*.sol text eol=lf
+# Never touch these bytes: the certificate's hash is what gets verified.
+*.pdf binary
+*.png binary
+*.ico binary
+*.syso binary
+web/vendor/** -diff linguist-vendored
+remix/verify/** -diff linguist-generated

@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# generated
+node_modules/
+artifacts/
+cache/
+coverage/
+coverage.json
+typechain-types/
+dist/
+docs/gas-report.txt
+docs/gas-bench.txt
+deployments/localhost.json
+deployments/hardhat.json
+
+# system files
+desktop.ini
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CredChain Staff Portal</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231e3a8a'/><path d='M8 13l8-5 8 5-8 5z' fill='white'/><path d='M11 15v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5' stroke='white' stroke-width='2' fill='none'/></svg>" />
+</head>
+<body>
+<div class="shell">
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 13l10-6 10 6-10 6z" fill="currentColor"/><path d="M10 15.5v5.5c0 1.8 2.7 3.5 6 3.5s6-1.7 6-3.5v-5.5" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">CredChain</div>
+        <div class="brand-sub">Staff Portal</div>
+      </div>
+    </div>
+
+    <nav id="nav">
+      <div class="nav-group">Overview</div>
+      <button data-page="dashboard" class="active"><span class="ico">▦</span>Dashboard</button>
+      <button data-page="registry"><span class="ico">☰</span>Credential registry</button>
+      <button data-page="activity"><span class="ico">↻</span>Activity log</button>
+
+      <div class="nav-group">Issuing</div>
+      <button data-page="issue" data-need="issuer"><span class="ico">＋</span>Issue credential</button>
+      <button data-page="batch" data-need="issuer"><span class="ico">⧉</span>Batch issue</button>
+      <button data-page="revoke" data-need="issuerOrAdmin"><span class="ico">⊘</span>Revoke</button>
+
+      <div class="nav-group">Governance</div>
+      <button data-page="issuers"><span class="ico">🏛</span>Issuer roster</button>
+      <button data-page="admin" data-need="admin"><span class="ico">⚙</span>Administration</button>
+
+      <div class="nav-group">Support</div>
+      <button data-page="help"><span class="ico">?</span>Help &amp; guidance</button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="hint-light">Contract (<span class="networkName">Sepolia</span>)</div>
+      <a id="contractLink" class="mono small-link" target="_blank" rel="noopener"></a>
+      <a id="publicLink" class="small-link" target="_blank" rel="noopener">Open public verify page ↗</a>
+    </div>
+  </aside>
+
+  <!-- ============ Main ============ -->
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+      <div class="crumbs"><span id="pageTitle">Dashboard</span></div>
+      <div class="top-right">
+        <span id="pausedBadge" class="badge red hidden">⏸ Contract paused</span>
+        <span id="netBadge" class="badge grey">Not connected</span>
+        <button id="switchBtn" class="btn small hidden">Switch to Sepolia</button>
+        <div class="identity" id="identity">
+          <div class="avatar" id="avatar">?</div>
+          <div class="id-text">
+            <div id="idName">Guest (read-only)</div>
+            <div id="idRole" class="hint">Connect your staff wallet</div>
+          </div>
+        </div>
+        <button id="connectBtn" class="btn primary">Connect wallet</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ===== Dashboard ===== -->
+      <section class="page" id="page-dashboard">
+        <div class="welcome card">
+          <div>
+            <h1 id="welcomeTitle">Welcome to the CredChain Staff Portal</h1>
+            <p id="welcomeText">Issue, manage and audit tamper-proof academic credentials. You can browse everything read-only. Connect the wallet your registrar accredited to issue or revoke.</p>
+          </div>
+          <div class="quick">
+            <button class="btn primary" data-goto="issue">＋ Issue a credential</button>
+            <button class="btn" data-goto="batch">⧉ Batch issue</button>
+            <button class="btn" data-goto="registry">Search registry</button>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-label">Credentials issued</div><div class="kpi-value" id="kpiIssued">–</div><div class="kpi-sub" id="kpiIssuedSub">all issuers</div></div>
+          <div class="kpi"><div class="kpi-label">Currently valid</div><div class="kpi-value" id="kpiValid">–</div><div class="kpi-sub">not revoked or expired</div></div>
+          <div class="kpi"><div class="kpi-label">Revoked</div><div class="kpi-value" id="kpiRevoked">–</div><div class="kpi-sub" id="kpiRevokedSub">&nbsp;</div></div>
+          <div class="kpi"><div class="kpi-label">Active issuers</div><div class="kpi-value" id="kpiIssuers">–</div><div class="kpi-sub" id="kpiIssuersSub">&nbsp;</div></div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-head"><h2>Recent activity</h2><button class="link" data-goto="activity">View all →</button></div>
+            <div id="dashFeed" class="feed"><p class="hint">Loading on-chain history…</p></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Your access</h2></div>
+            <div id="accessCard"></div>
+            <div class="divider"></div>
+            <div class="card-head"><h2>System status</h2></div>
+            <dl class="kv" id="sysStatus">
+              <dt>Network</dt><dd class="networkName">Sepolia</dd>
+              <dt>Contract</dt><dd id="sysPaused">Checking…</dd>
+              <dt>Data synced to</dt><dd id="sysBlock">–</dd>
+              <dt>Max batch size</dt><dd>50 credentials / transaction</dd>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Registry ===== -->
+      <section class="page hidden" id="page-registry">
+        <div class="card">
+          <div class="card-head">
+            <div><h2>Credential registry</h2><p class="hint">Every credential ever issued on this contract, rebuilt from on-chain events. Only hashes and addresses are on-chain; no personal data.</p></div>
+            <button class="btn" id="regCsv">⤓ Export CSV</button>
+          </div>
+          <div class="filters">
+            <input id="regSearch" placeholder="Search token #, student address, issuer, or document hash" />
+            <select id="regStatus">
+              <option value="">All statuses</option><option>Valid</option><option>Revoked</option><option>Expired</option>
+            </select>
+            <select id="regIssuer"><option value="">All issuers</option></select>
+            <label class="check"><input type="checkbox" id="regMine" /> Issued by me</label>
+          </div>
+          <div id="regTable" class="table-wrap"><p class="hint">Loading…</p></div>
+        </div>
+      </section>
+
+      <!-- ===== Activity ===== -->
+      <section class="page hidden" id="page-activity">
+        <div class="card">
+          <div class="card-head">
+            <div><h2>Activity log</h2><p class="hint">A permanent audit trail read straight from the blockchain. Refreshes every 12 seconds.</p></div>
+            <button class="btn" id="actCsv">⤓ Export CSV</button>
+          </div>
+          <div class="filters">
+            <select id="actType">
+              <option value="">All events</option>
+              <option value="CredentialIssued">Credentials issued</option>
+              <option value="CredentialRevoked">Credentials revoked</option>
+              <option value="IssuerAdded">Issuers added</option>
+              <option value="IssuerSuspended">Issuers suspended</option>
+              <option value="Pause">Pause / unpause</option>
+            </select>
+            <label class="check"><input type="checkbox" id="actMine" /> Only my actions</label>
+          </div>
+          <div id="actTable" class="table-wrap"><p class="hint">Loading…</p></div>
+        </div>
+      </section>
+
+      <!-- ===== Issue ===== -->
+      <section class="page hidden" id="page-issue">
+        <div class="gate" id="issueGate"></div>
+        <div class="grid-form">
+          <div class="card">
+            <div class="steps"><span class="step on">1</span> Certificate <span class="sep"></span><span class="step">2</span> Student <span class="sep"></span><span class="step">3</span> Review &amp; sign</div>
+
+            <h3>1. The final certificate PDF</h3>
+            <div class="dropzone" id="issDrop">
+              <div class="dz-ico">📄</div>
+              <div><strong>Drop the final PDF here</strong> or <a href="#" id="issBrowse">browse</a></div>
+              <div class="hint">The file never leaves this computer. Only its fingerprint (keccak-256 hash) goes on-chain.</div>
+            </div>
+            <input type="file" id="issFile" accept="application/pdf,.pdf" class="hidden" />
+            <label>Document hash</label>
+            <input id="issHash" class="mono" placeholder="0x… (filled automatically from the PDF)" />
+            <div id="issHashCheck" class="field-note"></div>
+            <div class="callout amber">Hash the <strong>exact file you will send the student</strong>. Re-saving, re-signing or even re-exporting the PDF changes the hash, and the student's copy will then show "Not found".</div>
+
+            <h3>2. The student</h3>
+            <label>Student wallet address</label>
+            <input id="issStudent" class="mono" placeholder="0x…" autocomplete="off" />
+            <div id="issCheck" class="field-note"></div>
+            <label>Reference (optional, for your records only, not stored)</label>
+            <input id="issRef" placeholder="e.g. Student ID 2021-0042, BSc Computer Engineering" />
+
+            <h3>3. Options</h3>
+            <div class="row2">
+              <div>
+                <label>Expiry date (optional)</label>
+                <input type="date" id="issExpiry" />
+                <div class="hint">Leave empty for degrees. Use for time-limited certificates (e.g. first aid).</div>
+              </div>
+              <div>
+                <label>Metadata URI (optional)</label>
+                <input id="issUri" placeholder="ipfs://…" />
+                <div class="hint">Public. Never put personal data here.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card sticky">
+            <h3>Review before signing</h3>
+            <div id="issPreview" class="preview"></div>
+            <label class="check confirm"><input type="checkbox" id="issConfirm" /> I compared the student address character by character with the one the student gave me, and the PDF is the final version.</label>
+            <button id="issueBtn" class="btn primary block">Sign &amp; issue credential</button>
+            <p class="hint center">Your wallet will ask you to confirm. Credentials are soulbound: they cannot be moved to another address later.</p>
+            <div id="issResult"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Batch ===== -->
+      <section class="page hidden" id="page-batch">
+        <div class="gate" id="batchGate"></div>
+        <div class="card">
+          <div class="card-head"><div><h2>Batch issue</h2><p class="hint">Issue up to 50 credentials in one transaction (one wallet signature, lower total gas). All credentials in a batch share the same expiry and have no metadata URI.</p></div></div>
+          <div class="grid2 tight">
+            <div>
+              <h3>Option A: upload a roster CSV + the PDFs</h3>
+              <ol class="small">
+                <li>Prepare a CSV with columns <code>wallet,file</code> (one row per graduate). <a href="#" id="csvTemplate">Download template</a></li>
+                <li>Select the CSV and all the matching PDFs. The portal hashes each PDF and matches it by file name.</li>
+              </ol>
+              <div class="row2">
+                <div><label>Roster CSV</label><input type="file" id="batchCsv" accept=".csv,text/csv" /></div>
+                <div><label>Certificate PDFs</label><input type="file" id="batchPdfs" accept="application/pdf,.pdf" multiple /></div>
+              </div>
+            </div>
+            <div>
+              <h3>Option B: paste lines</h3>
+              <p class="small">One per line: <code>studentAddress, documentHash</code>. Text after <code>#</code> is a note.</p>
+              <textarea id="batchText" rows="6" class="mono" placeholder="0xStudent…, 0xHash…  # Jane Doe"></textarea>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" id="batchValidate">Validate rows</button>
+            <span class="hint">Validation checks every address and hash, and asks the chain whether any document was already issued.</span>
+          </div>
+          <div id="batchTable" class="table-wrap"></div>
+          <div class="divider"></div>
+          <div class="row2">
+            <div><label>Shared expiry date (optional)</label><input type="date" id="batchExpiry" /></div>
+            <div class="end">
+              <label class="check confirm"><input type="checkbox" id="batchConfirm" /> I double-checked every student address against the registrar's records.</label>
+              <button class="btn primary" id="batchBtn" disabled>Sign &amp; issue batch</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Revoke ===== -->
+      <section class="page hidden" id="page-revoke">
+        <div class="gate" id="revokeGate"></div>
+        <div class="grid-form">
+          <div class="card">
+            <h2>Revoke a credential</h2>
+            <p class="hint">Revocation is permanent and public. The token stays on-chain flagged as revoked, so the history remains auditable. Anyone verifying the PDF will see "Revoked".</p>
+            <label>Find by token ID, or paste the document hash, or drop the PDF</label>
+            <div class="row-actions">
+              <input id="revLookup" placeholder="e.g. 12  or  0x…" />
+              <button class="btn" id="revFind">Look up</button>
+              <button class="btn" id="revPdfBtn">Use PDF…</button>
+              <input type="file" id="revPdf" accept="application/pdf,.pdf" class="hidden" />
+            </div>
+            <div id="revDetails"></div>
+          </div>
+          <div class="card sticky">
+            <h3>Reason code</h3>
+            <div class="reasons" id="revReasons">
+              <label class="reason"><input type="radio" name="reason" value="1" /> <div><strong>1 · Issued in error</strong><div class="hint">Wrong student, wrong file, typo on the certificate. Re-issue the corrected PDF afterwards.</div></div></label>
+              <label class="reason"><input type="radio" name="reason" value="2" /> <div><strong>2 · Fraud</strong><div class="hint">Academic misconduct, or the issuing wallet was compromised.</div></div></label>
+              <label class="reason"><input type="radio" name="reason" value="3" /> <div><strong>3 · Withdrawn</strong><div class="hint">Degree rescinded or withdrawn by a formal university decision.</div></div></label>
+            </div>
+            <label>Type the token ID again to confirm</label>
+            <input id="revConfirm" placeholder="Token ID" />
+            <button class="btn danger block" id="revokeBtn" disabled>Revoke credential</button>
+            <p class="hint center">Only the issuer who created it (while still accredited) or the admin can revoke.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Issuers ===== -->
+      <section class="page hidden" id="page-issuers">
+        <div class="card">
+          <div class="card-head"><div><h2>Issuer roster</h2><p class="hint">Faculties and offices accredited by the registrar (contract admin). Each issuer is identified by its wallet address, not a username or password.</p></div></div>
+          <div id="issuerTable" class="table-wrap"><p class="hint">Loading…</p></div>
+        </div>
+      </section>
+
+      <!-- ===== Admin ===== -->
+      <section class="page hidden" id="page-admin">
+        <div class="gate" id="adminGate"></div>
+        <div class="grid3">
+          <div class="card">
+            <h3>Accredit an issuer</h3>
+            <p class="hint">Gives a wallet the right to issue. Get the address directly from the faculty, in person or on a signed letter.</p>
+            <label>Issuer wallet address</label>
+            <input id="addIssuerAddr" class="mono" placeholder="0x…" />
+            <label>Display name (shown on every verification)</label>
+            <input id="addIssuerName" placeholder="e.g. Faculty of Engineering, University X" />
+            <button class="btn primary block" id="addIssuerBtn">Accredit issuer</button>
+          </div>
+          <div class="card">
+            <h3>Suspend an issuer</h3>
+            <p class="hint">Stops new issuing and revoking by that wallet immediately. Credentials it already issued stay valid unless you revoke them.</p>
+            <label>Issuer wallet address</label>
+            <input id="suspendAddr" class="mono" placeholder="0x…" />
+            <button class="btn danger block" id="suspendBtn">Suspend issuer</button>
+          </div>
+          <div class="card">
+            <h3>Emergency stop</h3>
+            <p class="hint">Pausing blocks all issuing and issuer revocations. Verification keeps working, and the admin can still revoke (for cleaning up after an incident).</p>
+            <div class="row-actions">
+              <button class="btn danger" id="pauseBtn">⏸ Pause</button>
+              <button class="btn" id="unpauseBtn">▶ Unpause</button>
+            </div>
+            <div class="callout">Use this if an issuer wallet is stolen and you need time to suspend it and review recent credentials.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Help ===== -->
+      <section class="page hidden" id="page-help">
+        <div class="grid2">
+          <div class="card prose">
+            <h2>How access works</h2>
+            <p>There is no username or password in this portal. <strong>Your wallet is your staff ID.</strong> The smart contract checks the wallet that signs each transaction:</p>
+            <ul>
+              <li><strong>Issuers</strong> hold <code>ISSUER_ROLE</code>, granted by the admin. Every credential records <code>msg.sender</code> as its issuer, so a faculty can never issue in another university's name.</li>
+              <li><strong>Admin</strong> (the registrar) holds <code>DEFAULT_ADMIN_ROLE</code> and accredits or suspends issuers.</li>
+              <li>Anyone can read and verify. Nobody can edit or delete history.</li>
+            </ul>
+            <p>Because the rules live in the contract, this website is just a window. Someone who copies the website, or steals a login to the computer, still cannot issue anything without the issuer wallet's private key. The real secret to protect is that key (keep it in MetaMask or a hardware wallet, never in a file or chat).</p>
+            <h3>If an issuer wallet is lost or stolen</h3>
+            <ol>
+              <li>Tell the registrar immediately.</li>
+              <li>The admin suspends that wallet (and may pause the contract briefly).</li>
+              <li>Review recent credentials from that wallet in the registry and revoke any fraudulent ones with reason 2.</li>
+              <li>The admin accredits the faculty's new wallet.</li>
+            </ol>
+            <h3>Privacy</h3>
+            <p>Only the PDF's hash, the student's wallet address, the issuer and dates go on-chain. Names, grades and the PDF itself stay off-chain with the university and the student.</p>
+          </div>
+          <div class="card prose">
+            <h2>Frequently asked</h2>
+            <details open><summary>What exactly is "the hash"?</summary><p>A 66-character fingerprint of the PDF's bytes (keccak-256). Change one byte of the file and the fingerprint changes completely, which is how tampering is detected.</p></details>
+            <details><summary>I issued to the wrong address. Can I move it?</summary><p>No. Credentials are soulbound. Revoke it with reason 1 (Issued in error), then issue the PDF again to the right address. Note the same PDF hash cannot be issued twice, so export a corrected PDF.</p></details>
+            <details><summary>Why did my transaction fail?</summary><p>The portal does a free dry-run first and explains the reason in plain words: not accredited, contract paused, duplicate document, expiry in the past, and so on. You only pay gas when it would succeed.</p></details>
+            <details><summary>Where do I get Sepolia ETH for gas?</summary><p>From a Sepolia faucet. This is a test network, so the ETH has no real value.</p></details>
+            <details><summary>How does a student or employer check a certificate?</summary><p>They open the public verify page, drop the PDF, and see Valid / Revoked / Expired / Not found, plus which issuer signed it. Every issued credential gets a shareable verification link.</p></details>
+            <h3>Revocation reason codes</h3>
+            <table class="simple">
+              <tr><th>Code</th><th>Meaning</th><th>Typical use</th></tr>
+              <tr><td>1</td><td>Issued in error</td><td>Wrong student, wrong file</td></tr>
+              <tr><td>2</td><td>Fraud</td><td>Misconduct, compromised wallet</td></tr>
+              <tr><td>3</td><td>Withdrawn</td><td>Formal decision to rescind</td></tr>
+            </table>
+            <h3>Glossary</h3>
+            <dl class="kv">
+              <dt>Wallet</dt><dd>Your blockchain account (e.g. MetaMask). Its address is public, its private key is secret.</dd>
+              <dt>Soulbound</dt><dd>A token that can never be transferred.</dd>
+              <dt>Gas</dt><dd>The small fee paid to the network for each transaction.</dd>
+              <dt>Block</dt><dd>A batch of confirmed transactions; the log shows which block recorded each action.</dd>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+    </main>
+    <footer class="foot">CredChain · soulbound academic credentials on <span class="networkName">Sepolia</span> · University project demo</footer>
+  </div>
+</div>
+
+<div id="toasts" class="toasts"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

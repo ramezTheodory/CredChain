@@ -1,0 +1,8 @@
+{
+  "RT_GROUP_ICON": { "APP": { "0000": "icon.png" } },
+  "RT_MANIFEST": { "#1": { "0409": { "description": "CredChain", "minimum-os": "win10", "execution-level": "as invoker" } } },
+  "RT_VERSION": { "#1": { "0000": {
+    "fixed": { "file_version": "1.0.0.0", "product_version": "1.0.0.0" },
+    "info": { "0409": { "FileDescription": "CredChain", "ProductName": "CredChain", "OriginalFilename": "CredChain.exe", "LegalCopyright": "MIT License" } }
+  } } }
+}

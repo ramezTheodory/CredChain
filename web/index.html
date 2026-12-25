@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CredChain · Academic credentials on Sepolia</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M8 0l8 8-8 8-8-8z%22 fill=%22%233b5bdb%22/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">◆</span>
+      <div>
+        <h1>CredChain</h1>
+        <p class="sub">Soulbound academic credentials · <span class="networkName">Sepolia</span></p>
+      </div>
+    </div>
+    <div class="wallet">
+      <a id="contractBadge" class="badge grey" target="_blank" rel="noopener">Checking contract…</a>
+      <span id="netBadge" class="badge grey">Not connected</span>
+      <span id="roleBadge" class="badge grey hidden"></span>
+      <a id="faucetBadge" class="badge amber hidden" target="_blank" rel="noopener" title="Free test ETH for gas">Low on SepoliaETH · get free test ETH ↗</a>
+      <span id="pausedBadge" class="badge red hidden">Contract paused</span>
+      <button id="switchBtn" class="btn warn hidden">Switch to Sepolia</button>
+      <button id="connectBtn" class="btn primary">Connect wallet</button>
+    </div>
+  </header>
+
+  <nav id="tabs">
+    <button data-tab="verify" class="active">Verify</button>
+    <button data-tab="student">My credentials</button>
+    <button data-tab="issuer">Issuer</button>
+    <button data-tab="admin">Admin</button>
+    <button data-tab="activity">Live activity</button>
+  </nav>
+
+  <main>
+    <!-- VERIFY -->
+    <section id="tab-verify" class="tab">
+      <h2>Verify a certificate</h2>
+      <p class="hint">No wallet needed. The PDF never leaves your computer: it is hashed in your browser with keccak256 and only the hash is checked on-chain.</p>
+      <div id="dropzone" class="dropzone">
+        <input type="file" id="verifyFile" accept="application/pdf,.pdf" hidden />
+        <p><strong>Drop a certificate PDF here</strong> or <a href="#" id="verifyBrowse">browse</a></p>
+      </div>
+      <div class="row">
+        <input id="verifyHash" placeholder="…or paste a document hash (0x + 64 hex)" />
+        <button id="verifyBtn" class="btn primary">Verify</button>
+      </div>
+      <p class="hint localOnly hidden">Nothing to verify yet? <a href="sample-certificate.pdf" download>Download the sample certificate</a> and drop it here. It is already issued on the local test chain.</p>
+      <div id="verifyResult"></div>
+      <p class="hint small sepoliaOnly">Don't trust a site just because it says "Valid". Anyone can double-check a hash on
+        <a id="etherscanRead" target="_blank" rel="noopener">Etherscan → Read Contract → verify</a>, and the real CredChain contract is
+        <code id="verifyContract"></code>.</p>
+    </section>
+
+    <!-- STUDENT -->
+    <section id="tab-student" class="tab hidden">
+      <h2>My credentials</h2>
+      <p class="hint">Credentials held by the connected wallet. They are soulbound: they cannot be transferred.</p>
+      <div class="row">
+        <input id="studentAddr" placeholder="Wallet address (defaults to your connected wallet)" />
+        <button id="studentLoad" class="btn primary">Load</button>
+      </div>
+      <div id="studentList" class="cards"></div>
+    </section>
+
+    <!-- ISSUER -->
+    <section id="tab-issuer" class="tab hidden">
+      <h2>Issuer</h2>
+      <p id="issuerGate" class="notice">Connect an accredited issuer wallet to issue or revoke.</p>
+
+      <div class="panel">
+        <h3>Who holds the credentials?</h3>
+        <label class="check"><input type="radio" name="holdMode" value="records" checked />
+          <span><strong>University records (default).</strong> Credentials are held by the records wallet below, so students don't need a wallet. Anyone can still verify the PDF.</span></label>
+        <label class="check"><input type="radio" name="holdMode" value="student" />
+          <span><strong>Student's own wallet.</strong> Soulbound to the student: it appears in their "My credentials", but it can never be moved.</span></label>
+        <label id="recordsBox">Records wallet <input id="recordsAddr" placeholder="Leave empty to use your connected wallet" /></label>
+      </div>
+
+      <div class="panel">
+        <h3>Issue one credential</h3>
+        <label class="studentOnly">Student wallet <input id="issStudent" placeholder="0x…" /></label>
+        <label>Certificate PDF <input type="file" id="issFile" accept="application/pdf,.pdf" /></label>
+        <p class="notice small">Hash the <strong>exact final PDF</strong> you will send to the student. Any change later, even opening and re-saving it, gives a different hash and the file will show as Not found.</p>
+        <label>Document hash <input id="issHash" placeholder="Filled in from the PDF, or paste 0x…" /></label>
+        <div class="row2">
+          <label>Expiry date (optional, leave empty for degrees) <input type="date" id="issExpiry" /></label>
+          <label>Token URI (optional) <input id="issUri" placeholder="ipfs://…" /></label>
+        </div>
+        <p id="issCheck" class="hint studentOnly"></p>
+        <label class="check studentOnly"><input type="checkbox" id="issConfirm" /> I double-checked the student's wallet address. Credentials are soulbound, so a wrong address cannot be fixed later (only revoked and re-issued).</label>
+        <button id="issueBtn" class="btn primary write">Issue credential</button>
+      </div>
+
+      <div class="panel">
+        <h3>Batch issue (max 50)</h3>
+        <p class="hint recordsOnly">One document hash per line. Pick the PDFs below and their hashes are filled in for you.</p>
+        <p class="hint studentOnly">One line per credential: <code>studentAddress, documentHash</code>. Use the helper below to hash several PDFs at once.</p>
+        <label>Hash PDFs <input type="file" id="batchFiles" accept="application/pdf,.pdf" multiple /></label>
+        <textarea id="batchText" rows="6" placeholder="0xStudent1, 0xHash1&#10;0xStudent2, 0xHash2"></textarea>
+        <label>Shared expiry date (optional) <input type="date" id="batchExpiry" /></label>
+        <p class="notice small">Hash the exact final PDFs you will send. Any later change gives a different hash.</p>
+        <label class="check studentOnly"><input type="checkbox" id="batchConfirm" /> I double-checked every student wallet address. They cannot be changed after issuing.</label>
+        <button id="batchBtn" class="btn primary write">Issue batch</button>
+      </div>
+
+      <div class="panel">
+        <h3>Revoke a credential</h3>
+        <div class="row2">
+          <label>Token ID <input id="revId" type="number" min="1" placeholder="e.g. 1" /></label>
+          <label>Reason
+            <select id="revReason">
+              <option value="1">1 · Issued in error</option>
+              <option value="2">2 · Fraud</option>
+              <option value="3">3 · Withdrawn</option>
+            </select>
+          </label>
+        </div>
+        <button id="revokeBtn" class="btn danger write">Revoke</button>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="tab-admin" class="tab hidden">
+      <h2>Admin</h2>
+      <p id="adminGate" class="notice">Connect the admin wallet to manage issuers.</p>
+
+      <div class="panel">
+        <h3>Accredit an issuer</h3>
+        <div class="row2">
+          <label>Issuer wallet <input id="addIssuerAddr" placeholder="0x…" /></label>
+          <label>Display name <input id="addIssuerName" placeholder="Faculty of Engineering" maxlength="80" /></label>
+        </div>
+        <button id="addIssuerBtn" class="btn primary write">Add issuer</button>
+      </div>
+
+      <div class="panel">
+        <h3>Suspend an issuer</h3>
+        <label>Issuer wallet <input id="suspendAddr" placeholder="0x…" /></label>
+        <button id="suspendBtn" class="btn danger write">Suspend issuer</button>
+      </div>
+
+      <div class="panel">
+        <h3>Emergency stop</h3>
+        <p>Status: <span id="sysStatus" class="badge grey">Loading…</span></p>
+        <p class="hint">Pausing blocks issuing and issuer revocations. The admin can still revoke.</p>
+        <button id="pauseBtn" class="btn danger write">Pause</button>
+        <button id="unpauseBtn" class="btn write">Unpause</button>
+      </div>
+
+      <div class="panel">
+        <h3>Issuers</h3>
+        <div id="issuerTable"></div>
+      </div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section id="tab-activity" class="tab hidden">
+      <h2>Live activity</h2>
+      <p class="hint">Contract events read from <span class="networkName">Sepolia</span>, refreshed every 12 seconds.</p>
+      <div id="feed"></div>
+    </section>
+  </main>
+
+  <aside id="txLog" aria-live="polite"></aside>
+
+  <footer>
+    Contract <a id="contractLink" target="_blank" rel="noopener"></a>
+    <span class="sepoliaOnly">· <span id="verifiedLinks"></span> ·
+    <a id="faucetLink" target="_blank" rel="noopener">Need test ETH for gas? Sepolia faucet ↗</a></span>
+    · <a href="staff/">Staff portal for issuers</a>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

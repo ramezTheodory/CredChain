@@ -1,8 +1,13 @@
-# Pushing a tag such as v1.0.0 builds the double-click apps and publishes them as a release.
+# Builds the double-click apps and publishes them as a release.
+# Actions > Release > Run workflow, then type the version number.
 name: Release
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish
+        required: true
+        default: v1.0.0
 permissions:
   contents: write
 jobs:
@@ -30,4 +35,5 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "CredChain $GITHUB_REF_NAME" --notes-file .github/release-notes.md --verify-tag
+          VERSION: ${{ inputs.version }}
+        run: gh release create "$VERSION" dist/* --title "CredChain $VERSION" --notes-file .github/release-notes.md --target "$GITHUB_SHA"

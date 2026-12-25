@@ -24,8 +24,16 @@ jobs:
 
   # Starts the site on Windows in each of the ways the README offers, and opens it in a browser.
   windows:
+    name: Windows, ${{ matrix.start }}
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { start: CredChain.exe, chain: sepolia }
+          - { start: start.bat, chain: sepolia }
+          - { start: start-local.bat, chain: local } # installs its own tools, like a first run
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,9 +46,4 @@ jobs:
           cache: false
       - run: go build -trimpath -ldflags "-s -w" -o CredChain.exe ./launcher
       - run: npm install --no-save --prefix "$env:RUNNER_TEMP/smoke" puppeteer-core
-      - name: CredChain.exe
-        run: ./scripts/windows-check.ps1 .\CredChain.exe sepolia
-      - name: start.bat
-        run: ./scripts/windows-check.ps1 .\start.bat sepolia
-      - name: start-local.bat (first run, installs the tools itself)
-        run: ./scripts/windows-check.ps1 .\start-local.bat local
+      - run: ./scripts/windows-check.ps1 ${{ matrix.start }} ${{ matrix.chain }}

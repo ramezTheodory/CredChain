@@ -24,6 +24,9 @@ async function main() {
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) problems.push(m.text()); });
 
+  const warnings = new Set();
+  page.on("console", (m) => { if (["warn", "warning", "error"].includes(m.type())) warnings.add(m.text()); });
+
   let failed = 0;
   const check = (name, ok) => { console.log(`${ok ? "ok  " : "FAIL"} ${name}`); if (!ok) failed++; };
   const shows = (selector, text) =>
@@ -40,11 +43,14 @@ async function main() {
     check("finds the verified contract on Sepolia", await shows("#contractBadge", "Verified contract"));
     check("reads a revoked credential from Sepolia", await shows("#verifyResult", "Revoked"));
   }
+  await page.click("[data-tab=activity]");
+  check("the activity page lists past events", await shows("#feed", "issued to"));
   check("fonts load", await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].some((f) => f.status === "loaded"))));
   await page.goto(`${base}/staff/?chain=${chain}`);
   check("the staff portal reads the contract history", await page.waitForFunction(() => Number(document.querySelector("#kpiIssued")?.innerText) > 0, { timeout: 60000 }).then(() => true, () => false));
   check("no page errors", problems.length === 0);
   problems.forEach((p) => console.log("     ", p));
+  if (failed) warnings.forEach((w) => console.log("  console:", w));
   await browser.close();
   process.exitCode = failed ? 1 : 0;
 }

@@ -14,7 +14,7 @@ const STATUS = ["NotFound", "Valid", "Revoked", "Expired"];
 const REASONS = { 1: "Issued in error", 2: "Fraud", 3: "Withdrawn" };
 const HASH_RE = /^0x[0-9a-fA-F]{64}$/;
 const WATCHED = new Set(["IssuerAdded", "IssuerSuspended", "CredentialIssued", "CredentialRevoked", "Paused", "Unpaused"]);
-const CHUNK = 5000;
+const CHUNK = 2000; // free RPCs cap the getLogs block range
 
 let readProvider = null, readContract = null;
 let browserProvider = null, signer = null, account = null, chainOk = false;
